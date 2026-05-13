@@ -1,0 +1,13 @@
+{
+  "name": "meetcortex",
+  "version": "1.0.0",
+  "productName": "MeetCortex",
+  "description": "Live AI support for sharper meetings.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

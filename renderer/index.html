@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>MeetCortex</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <h2>Sessions</h2>
+      <button id="btn-new-session" title="New Session">+</button>
+    </div>
+    <div id="session-list" class="session-list"></div>
+    <div class="sidebar-footer">
+      <button id="btn-settings" class="sidebar-btn">Settings</button>
+    </div>
+  </aside>
+
+  <!-- Main area -->
+  <main id="main">
+    <!-- Chat area -->
+    <div id="chat-area">
+      <div id="chat-messages"></div>
+      <div id="live-transcript" class="hidden">
+        <div class="live-label">Recording...</div>
+        <div id="live-text"></div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div id="bottom-bar">
+      <div id="status-text">Select or create a session</div>
+      <button id="btn-record" class="record-btn" disabled>
+        <span class="record-icon"></span>
+      </button>
+    </div>
+  </main>
+
+  <!-- System Prompt Modal -->
+  <div id="modal-prompt" class="modal hidden">
+    <div class="modal-content">
+      <h3>System Prompt</h3>
+      <p class="modal-hint">Per-session override. Leave empty to use global default.</p>
+      <textarea id="prompt-textarea" rows="20"></textarea>
+      <div class="modal-actions">
+        <button id="btn-prompt-cancel" class="btn-secondary">Cancel</button>
+        <button id="btn-prompt-save" class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-content modal-small">
+      <h3>Settings</h3>
+      <label>
+        Capture Device ID
+        <input type="text" id="setting-capture-id" value="0">
+      </label>
+      <label>
+        Language
+        <input type="text" id="setting-language" value="es">
+      </label>
+      <div class="modal-actions">
+        <button id="btn-settings-cancel" class="btn-secondary">Cancel</button>
+        <button id="btn-settings-save" class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="modal-delete" class="modal hidden">
+    <div class="modal-content modal-small">
+      <h3>Delete Session?</h3>
+      <p>This will permanently delete the session and all its data.</p>
+      <div class="modal-actions">
+        <button id="btn-delete-cancel" class="btn-secondary">Cancel</button>
+        <button id="btn-delete-confirm" class="btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
