@@ -18,7 +18,9 @@ const readline = require('node:readline')
 if (app.isPackaged) process.env.MEETCORTEX_HOME = require('./local.json').home
 const store = require('./lib/sessions')
 const audio = require('./lib/whisper')
-const { analyze } = require('./lib/codex')
+const { listModels } = require('./lib/providers')
+const { analyze } = require('./lib/notes')
+const { LiveSession } = require('./lib/live')
 const { detector } = require('./lib/detection')
 
 const nvm = path.join(os.homedir(), '.nvm/versions/node')
@@ -27,7 +29,7 @@ const bins = fs.existsSync(nvm)
       .readdirSync(nvm)
       .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
       .map((v) => path.join(nvm, v, 'bin'))
-      .filter((bin) => fs.existsSync(path.join(bin, 'codex')))
+      .filter((bin) => ['codex', 'claude'].some((cli) => fs.existsSync(path.join(bin, cli))))
   : []
 process.env.PATH = [
   process.env.PATH,
@@ -56,7 +58,8 @@ let status = '',
   monitorError = '',
   started = 0,
   elapsed = 0,
-  stopAudio,
+  recording,
+  live,
   pauseRequested = false
 let draft = { title: '', context: '', personal: '' }
 const jobs = new Map()
@@ -79,6 +82,7 @@ const state = () => ({
   draft,
   settings: prefs(),
   items: store.list(),
+  assistant: live?.state(),
   meeting: selected ? store.load(selected) : null,
   thinking: jobs.has(selected),
   error: errors.get(selected) || '',
@@ -114,11 +118,21 @@ function miniState() {
     elapsed,
     offer,
     notice: active || offer ? '' : notice,
-    source: store.settings().source,
+    assistant: live?.state(),
+    exchanges: live?.exchanges.slice(-1),
+    reminders: live?.reminders,
+    provider: store.settings().provider,
   }
 }
 function refresh() {
   send(main, 'state', state())
+  const height = live?.expanded ? 510 : 76
+  const bounds = bubble.getBounds()
+  if (bounds.height !== height) {
+    const area = screen.getDisplayMatching(bounds).workArea
+    const y = Math.max(area.y, Math.min(bounds.y, area.y + area.height - height))
+    bubble.setBounds({ ...bounds, y, height })
+  }
   send(bubble, 'state', miniState())
   if ((active || offer || notice) && !bubble.isVisible()) bubble.showInactive()
   if (!active && !offer && !notice) bubble.hide()
@@ -174,6 +188,8 @@ function finishSession(reason) {
   const id = active
   if (!id) return
   clearInterval(previewTimer)
+  live?.cancel()
+  live = null
   store.update(id, { duration: elapsed })
   active = null
   mode = 'idle'
@@ -181,7 +197,15 @@ function finishSession(reason) {
   status = reason || ''
   const meeting = store.load(id)
   const hasText = meeting.segments.length > 0
-  if (!hasText && !meeting.notes && !meeting.personal && !meeting.duration && reason) {
+  if (
+    !hasText &&
+    !meeting.notes &&
+    !meeting.exchanges.length &&
+    !meeting.reminders.length &&
+    !meeting.personal &&
+    !meeting.duration &&
+    reason
+  ) {
     draft = { title: meeting.title, context: meeting.context, personal: '' }
     selected = null
     store.remove(id)
@@ -203,6 +227,13 @@ async function start(resume = false) {
     draft = { title: '', context: '', personal: '' }
     elapsed = 0
     const sessionId = active
+    live = new LiveSession({
+      id: active,
+      source: options.source,
+      store,
+      refresh,
+      flush: () => recording?.flush(),
+    })
     previewTimer = setInterval(() => {
       if (mode !== 'recording' || !store.settings().previews || jobs.has(sessionId)) return
       const { count, notesAt } = store.load(sessionId)
@@ -222,7 +253,7 @@ async function start(resume = false) {
       if (!allowed)
         throw Error('Allow microphone access in System Settings → Privacy & Security, then retry.')
     }
-    stopAudio = audio.capture(options, {
+    recording = audio.capture(options, {
       onReady() {
         mode = 'recording'
         started = Date.now()
@@ -231,6 +262,7 @@ async function start(resume = false) {
       onText(text, source, timestamp) {
         const offset = Math.max(0, elapsed + timestamp - started)
         store.append(id, text, source, offset)
+        if (mode === 'recording' && active === id) live.onSpeech(text, source)
         refresh()
       },
       onLevel(level) {
@@ -238,7 +270,7 @@ async function start(resume = false) {
         send(bubble, 'level', level)
       },
       onEnd(reason) {
-        stopAudio = null
+        recording = null
         if (started) elapsed += Date.now() - started
         started = 0
         if (pauseRequested && !reason) {
@@ -256,16 +288,18 @@ function togglePause() {
   if (mode === 'paused') return start(true)
   if (mode !== 'recording') return
   pauseRequested = true
+  live.cancel(true)
   mode = 'pausing'
-  stopAudio()
+  recording.stop()
   refresh()
 }
 function finish() {
   if (!active) return
   pauseRequested = false
+  live.cancel()
   mode = 'finishing'
-  if (stopAudio) {
-    stopAudio()
+  if (recording) {
+    recording.stop()
     refresh()
   } else finishSession()
 }
@@ -324,6 +358,31 @@ function setupIPC() {
       case 'finish':
         return finish()
     }
+    if (name === 'live') {
+      if (!live || data?.id !== active || !['recording', 'paused'].includes(mode))
+        throw Error('No active meeting.')
+      switch (data.action) {
+        case 'expand':
+          live.expanded = Boolean(data.value)
+          break
+        case 'auto':
+          live.setAuto(data.value === true)
+          break
+        case 'mark':
+          return live.mark(data.item, data.done)
+        case 'cancel':
+          live.cancel()
+          break
+        case 'ask':
+          if (fromBubble) live.expanded = true
+          live.ask(data)
+          return
+        default:
+          throw Error('Unknown assistant action.')
+      }
+      refresh()
+      return
+    }
     if (fromBubble) return
     switch (name) {
       case 'state':
@@ -364,9 +423,15 @@ function setupIPC() {
             : String(data.text),
         )
         return
+      case 'models':
+        return listModels(data)
       case 'settings': {
         const old = prefs()
         store.saveSettings(data)
+        if (live && old.provider !== data.provider) {
+          live.auto = false
+          live.cancel()
+        }
         if (app.isPackaged && old.login !== data.login)
           app.setLoginItemSettings({ openAtLogin: Boolean(data.login), openAsHidden: true })
         if (old.detection !== data.detection) updateMonitor()
@@ -409,9 +474,9 @@ function boot() {
   })
   const area = screen.getPrimaryDisplay().workArea
   bubble = windowFor('bubble', {
-    width: 336,
+    width: 398,
     height: 76,
-    x: area.x + area.width - 355,
+    x: area.x + area.width - 417,
     y: area.y + 14,
     alwaysOnTop: true,
     resizable: false,

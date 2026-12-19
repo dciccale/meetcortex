@@ -1,0 +1,235 @@
+#assistant {
+  background: white;
+  border: 1px solid #dbe5dc;
+  border-radius: 17px;
+  box-shadow: 0 3px 14px #143f2710;
+  padding: 16px 18px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #193830;
+  font:
+    14px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  user-select: text;
+}
+#assistant[hidden],
+#assistant [hidden],
+#assistant :is(#reminders, #assistStatus):empty {
+  display: none;
+}
+.assist-head,
+.assist-head strong,
+.exchange-heading,
+#shortcuts,
+#questionBox,
+#assistStatus,
+.pin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.assist-head,
+.exchange-heading,
+#assistStatus,
+.pin {
+  justify-content: space-between;
+}
+.assist-head svg {
+  fill: none;
+  stroke: #15654f;
+  stroke-width: 1.75;
+  width: 18px;
+  height: 18px;
+}
+#autoReply {
+  font-size: 12px;
+}
+#responses {
+  max-height: 300px;
+  min-height: 0;
+  overflow: auto;
+  flex: 1 1 auto;
+  overscroll-behavior: contain;
+}
+.assist-empty {
+  padding: 18px 6px;
+  color: #627369;
+  text-align: center;
+  font-size: 13px;
+}
+.assist-empty strong {
+  display: block;
+  color: #193830;
+  font:
+    23px Georgia,
+    serif;
+  letter-spacing: -0.7px;
+  margin-bottom: 6px;
+}
+.exchange {
+  padding: 12px 0;
+  border-top: 1px solid #e6ece6;
+}
+.exchange:last-child {
+  padding-bottom: 0;
+}
+.exchange-heading {
+  color: #116449;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.answer {
+  white-space: pre-wrap;
+}
+#assistant wa-button {
+  flex-shrink: 0;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  color: #16604b;
+  font:
+    550 12px/1.3 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  background: #ecf4ed;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+#assistant wa-button:hover {
+  background: #dcece0;
+}
+#assistant wa-button[disabled] {
+  opacity: 0.5;
+}
+#assistant .exchange-heading wa-button,
+#assistant #assistStatus wa-button {
+  background: transparent;
+  padding: 3px 0;
+}
+#assistStatus,
+.quotes {
+  font-size: 12px;
+  color: #53675d;
+}
+.quotes {
+  padding: 7px 10px;
+  margin-top: 8px;
+  background: #f4f6f1;
+  border-radius: 8px;
+}
+.quotes div + div {
+  margin-top: 5px;
+}
+#reminders {
+  overflow: auto;
+  max-height: 140px;
+  flex-shrink: 0;
+}
+.pin {
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #634511;
+  background: #fff3d6;
+  font-size: 13px;
+}
+.pin strong {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+.pin + .pin {
+  margin-top: 4px;
+}
+.pin.done {
+  background: #f5f6f3;
+  color: #6b756f;
+}
+#assistant .pin wa-button {
+  background: #ffffffbd;
+  color: inherit;
+}
+#questionBox {
+  padding: 7px 8px 7px 12px;
+  border-radius: 12px;
+  border: 1px solid #c8d7ce;
+  margin-top: 9px;
+}
+#questionBox:focus-within {
+  border-color: #40816b;
+  box-shadow: 0 0 0 3px #25795512;
+}
+#question {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+#question::part(textarea-wrapper),
+#question::part(textarea) {
+  padding: 0;
+  box-shadow: none;
+  border: none;
+  outline: none;
+  min-height: 0;
+  max-height: 80px;
+  font: inherit;
+  background: transparent;
+}
+#assistant #sendQuestion {
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  background: #15654f;
+  color: white;
+  border-radius: 9px;
+}
+#sendQuestion svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#sharing {
+  font-size: 11px;
+  color: #627369;
+  margin-top: 7px;
+}
+
+#responses,
+#reminders {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: #cddacf transparent;
+}
+#autoReply::part(switch) {
+  gap: 8px;
+}
+#assistant .exchange:last-child {
+  padding-bottom: 3px;
+}
+#assistant #question:focus-within {
+  box-shadow: none;
+}
+#assistant .exchange-heading strong {
+  max-height: 3.1em;
+  overflow: auto;
+}
+
+#responses:has(.exchange:only-child) .exchange {
+  padding-top: 0;
+  border-top: none;
+}
+#assistant #responses,
+#assistant #reminders {
+  padding-right: 8px;
+}

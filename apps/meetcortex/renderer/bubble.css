@@ -1,3 +1,6 @@
+:root {
+  background: transparent;
+}
 body {
   background: transparent;
   margin: 8px;
@@ -32,7 +35,7 @@ b {
   border-radius: 4px;
   transition: transform 0.1s;
 }
-button {
+wa-button {
   color: inherit;
   background: #ffffff16;
   border: none;
@@ -45,10 +48,10 @@ button {
   height: 36px;
   -webkit-app-region: no-drag;
 }
-button:hover {
+wa-button:hover {
   background: #ffffff30;
 }
-button:disabled {
+wa-button[disabled] {
   opacity: 0.5;
 }
 #open {
@@ -95,4 +98,58 @@ svg {
 
 [hidden] {
   display: none !important;
+}
+
+#open::part(label) {
+  flex-direction: column;
+  align-items: start;
+  gap: 0;
+  width: 100%;
+}
+wa-button::part(button) {
+  width: 100%;
+  height: 100%;
+}
+#askLive {
+  padding: 0 12px;
+  font-weight: 600;
+}
+#quickReply {
+  background: #b3efc9;
+  color: #153a30;
+}
+#assistant {
+  height: 426px;
+  box-sizing: border-box;
+  margin-top: 8px;
+  gap: 8px;
+  padding: 13px 15px;
+  box-shadow: 0 3px 8px #0002;
+  font-size: 13px;
+}
+#assistant .assist-empty {
+  padding: 14px 0;
+}
+#assistant .assist-empty strong {
+  font-size: 20px;
+}
+#assistant #reminders {
+  max-height: 108px;
+}
+#assistant #shortcuts {
+  gap: 5px;
+}
+#assistant #shortcuts wa-button {
+  padding: 6px 9px;
+}
+#assistant #question {
+  font-size: 12px;
+}
+#assistant #question::part(textarea-wrapper),
+#assistant #question::part(textarea) {
+  max-height: 48px;
+}
+#assistant #assistStatus {
+  max-height: 46px;
+  overflow: auto;
 }

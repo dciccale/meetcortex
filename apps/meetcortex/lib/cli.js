@@ -1,5 +1,5 @@
 const store = require('./sessions')
-const { analyze } = require('./codex')
+const { analyze } = require('./notes')
 const { capture } = require('./whisper')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -23,7 +23,7 @@ async function main() {
       const source = process.env.MEET_SOURCE || options.source
       if (!['both', 'mic', 'system'].includes(source)) throw Error('Use MEET_SOURCE=both, mic or system.')
       let started
-      const stop = capture(
+      const { stop } = capture(
         { source, language: process.env.LANGUAGE || options.language },
         {
           onReady() {

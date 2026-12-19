@@ -23,8 +23,20 @@ child.execFileSync('say', [
   'We decided to use green for the product demo. Sam will send the updated mockup on Friday.',
 ])
 const frames = child.execFileSync(path.join(root, 'meeting-audio'), [aiff, 'fixture'])
+child.execFileSync('say', [
+  '-v',
+  'Samantha',
+  '-o',
+  aiff,
+  'How could we test whether the green design works for customers?',
+])
+const questionFrames = child
+  .execFileSync(path.join(root, 'meeting-audio'), [aiff, 'fixture'])
+  .toString()
+  .replace(/^ready\n/, '')
+const quiet = 'system ' + Buffer.alloc(3200).toString('base64') + '\n'
 const spawn = child.spawn
-let watcher
+let watcher, stream
 child.spawn = (cmd, args, options) => {
   if (!cmd.endsWith('/meeting-audio')) return spawn(cmd, args, options)
   const proc = Object.assign(new EventEmitter(), {
@@ -36,8 +48,11 @@ child.spawn = (cmd, args, options) => {
   if (args[0] === 'watch') watcher = proc.stdout
   else {
     assert.equal(args[0], 'system')
+    stream = proc.stdout
     proc.stdout.write(frames)
+    const silence = setInterval(() => proc.stdout.write(quiet), 100)
     proc.stdin.on('finish', () => {
+      clearInterval(silence)
       proc.stdout.end()
       setImmediate(() => proc.emit('close', 0))
     })
@@ -79,7 +94,12 @@ async function smoke() {
   await until(() => js('Boolean(state)'))
   await shot(main, 'home')
   await js("$('preferences').click()")
+  await until(() => js("!$('model').disabled && !!$('model').value"), 20000)
   await shot(main, 'settings')
+  await js("$('save').click()")
+  await until(() => js("!$('settings').open"))
+  assert.equal(store.settings().source, 'system')
+  assert.equal(store.settings().model, 'gpt-6.2-sol')
   await js(
     "$('settings').close(); $('brief').value='Focus on design'; $('brief').dispatchEvent(new Event('input'))",
   )
@@ -95,14 +115,47 @@ async function smoke() {
   await until(() => js("state.mode==='paused'"))
   assert.match(await js('state.meeting.segments[0].text'), /Friday/i)
   assert.equal(await js('state.meeting.context'), 'Focus on design')
+  await js("document.querySelector('[data-tab=transcript]').click()")
   await shot(main, 'transcript')
+  await js("$('liveTab').click()")
+  await mini("$('askLive').click()")
+  await until(() => mini("!$('assistant').hidden"))
+  await mini(
+    "$('question').value='Remind me to ask about the deadline for the mockup'; $('sendQuestion').click()",
+  )
+  await until(() => js('state.meeting.reminders.length === 1 && !state.assistant.pending'), 60000)
+  assert.equal(await js('state.meeting.exchanges.length'), 1, await js('state.assistant.error'))
+  assert.match(await js('state.meeting.reminders[0].text'), /mockup|Friday/i)
+  await shot(bubble, 'live-bubble')
+  await shot(main, 'live-main')
+  await js("$('question').value='Who did we say will send it?'; $('sendQuestion').click()")
+  await until(() => js('state.meeting.exchanges.length === 2 || state.assistant.error'), 60000)
+  assert.match(await js('state.meeting.exchanges.at(-1).answer'), /Sam/i)
+  await mini("document.querySelector('.pin wa-button').click()")
+  await until(() => js('state.meeting.reminders[0].done'))
+  await mini("$('askLive').click()")
+  await until(() => mini("$('assistant').hidden"))
   await mini("$('toggle').click()")
   await until(() => js("state.mode==='recording'"))
+  await js("$('autoReply').click()")
+  await until(() => js('state.assistant.auto'))
+  await until(() => js('state.meeting.segments.length >= 2'))
+  stream.write(questionFrames)
+  await until(() => js("state.meeting.exchanges.at(-1)?.kind==='auto' || state.assistant.error"), 30000)
+  assert.equal(await js('state.assistant.error'), '')
+  assert.equal(await js('state.mode'), 'recording')
+  await until(() => mini("!$('assistant').hidden"))
+  await shot(bubble, 'auto-reply')
+  await mini("$('quickReply').click()")
+  await until(() => js("state.meeting.exchanges.at(-1)?.kind==='reply' || state.assistant.error"), 60000)
+  assert.equal(await js('state.assistant.error'), '')
   await mini("$('end').click()")
   await until(() => js("state.mode==='idle' && !state.thinking"), 190000)
   const data = await js('state')
   assert.ok(data.meeting.notes?.actions.length, data.error || 'Missing actions')
-  assert.equal(data.meeting.segments.length, 2)
+  assert.ok(data.meeting.segments.length >= 3)
+  assert.equal(data.meeting.exchanges.length, 4)
+  assert.equal(data.meeting.reminders[0].done, true)
   if (bubble.isVisible()) {
     assert.equal(await mini('current.notice'), 'Notes ready')
     await mini("$('end').click()")
@@ -110,9 +163,12 @@ async function smoke() {
   }
   main.show()
   main.webContents.invalidate()
-  assert.equal(await js("!$('notes').hidden && $('result').innerText.includes(state.meeting.notes.summary)"), true)
+  assert.equal(
+    await js("!$('notes').hidden && $('result').innerText.includes(state.meeting.notes.summary)"),
+    true,
+  )
   await shot(main, 'notes')
-  await js("document.querySelector('.task input').click(); $('new').click()")
+  await js("document.querySelector('.task').click(); $('new').click()")
   await until(() => js('!state.selected'))
   await js("$('list').firstChild.click()")
   await until(() => js('state.meeting?.done.includes(0)'))
@@ -120,7 +176,7 @@ async function smoke() {
   await until(() => js('!state.items.length'))
   assert.deepEqual(errors, [])
   console.log(
-    'Passed: detection, prompt, context, pause, transcription, resume, finish, Codex notes, task persistence, deletion',
+    'Passed: detection, prompt, context, pause, transcription, live reminder, contextual follow-up, resume, automatic reply, manual reply, finish, Codex notes, task persistence, deletion',
   )
 }
 smoke().then(

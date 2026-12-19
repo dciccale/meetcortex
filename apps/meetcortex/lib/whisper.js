@@ -73,7 +73,7 @@ class Utterance {
       while (!this.voice && this.length > 9600 && this.blocks.length > 1)
         this.length -= this.blocks.shift().length
     }
-    if (this.length >= bytesPerSecond * 12 || (this.voice && this.silent >= 16000 && this.length > 64000))
+    if (this.length >= bytesPerSecond * 7 || (this.voice && this.silent >= 16000 && this.length > 64000))
       this.flush()
     return Math.min(1, rms / 3500)
   }
@@ -156,6 +156,13 @@ function capture({ source, language }, { onReady, onLevel, onText, onEnd }) {
     await queue
     onEnd(error)
   })
-  return () => stop()
+  return {
+    stop: () => stop(),
+    flush() {
+      // Include speech already heard when the user asks for an answer mid-sentence.
+      for (const channel of Object.values(channels)) channel.flush()
+      return queue
+    },
+  }
 }
 module.exports = { helper, transcribe, wav, Utterance, capture }

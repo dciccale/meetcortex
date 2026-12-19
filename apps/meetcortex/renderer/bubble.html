@@ -6,19 +6,28 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'"
     />
+    <link rel="stylesheet" href="../out/ui.css" />
     <link rel="stylesheet" href="bubble.css" />
     <title>MeetCortex mini</title>
+    <link rel="stylesheet" href="assistant.css" />
   </head>
   <body>
     <div id="pill">
       <div id="bars"></div>
-      <button id="open" title="Open MeetCortex">
+      <wa-button id="open" title="Open MeetCortex">
         <strong id="label"></strong><small id="detail"></small>
-      </button>
-      <button id="toggle"></button>
-      <button id="end"></button>
+      </wa-button>
+      <wa-button id="askLive" hidden>Ask</wa-button>
+      <wa-button id="quickReply" title="Help me reply" aria-label="Help me reply" hidden
+        ><i data-icon="stars"></i
+      ></wa-button>
+      <wa-button id="toggle"></wa-button>
+      <wa-button id="end"></wa-button>
     </div>
+    <section id="assistant" hidden></section>
+    <script src="../out/ui.js"></script>
     <script src="common.js"></script>
+    <script src="assistant.js"></script>
     <script src="bubble.js"></script>
   </body>
 </html>

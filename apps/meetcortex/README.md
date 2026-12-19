@@ -1,15 +1,27 @@
 # MeetCortex for macOS
 
-A macOS menu bar app for meetings. Whisper transcribes microphone and Mac audio locally. Codex CLI turns the transcript into notes, decisions, tasks, open questions and a follow-up draft. No meeting bot joins the call.
+Get live help during a call. Whisper transcribes microphone and Mac audio locally. Ask Codex CLI or Claude Code for a reply, a counterpoint or a question worth asking. No bot joins the call.
 
 ## Use it
 
 1. Open MeetCortex. Close the window to leave it running in the menu bar. Use **Settings** to enable launch at login in the packaged app.
 2. Optionally type a title and context before a call. For example, “This is a design review. Focus on decisions that affect the mobile release.” This draft stays in memory until the next meeting starts or the app quits.
 3. Start manually with **⌘ Return**, or click **Start** when the floating control detects a call. Confirm that participants agree to recording. Allow microphone and system audio access when macOS asks.
-4. Drag the floating control by the waveform. Click the timer to open the meeting. Pause and resume as needed. Add your own observations under **Notes**. Use **Generate notes** during a call for a preview and possible questions.
+4. Drag the floating control by the waveform. Click **Ask** to type in the bubble or the sparkle button for a suggested reply. Click the timer to open the meeting. Pause and resume as needed. Add your own observations under **Notes**. Use **Generate notes** during a call for a preview and possible questions.
 5. Click **Finish** to process the remaining audio and generate the final notes. Review the quotes under action items. Check off tasks, edit the draft and copy it when ready. MeetCortex never sends the draft.
 6. Use **⌘ N** for another meeting or **⌘ ,** for settings. Use **⌘ Q** to quit. Finish before quitting to get automatic notes. If a request fails, reopen the saved transcript and regenerate.
+
+## Live assistant
+
+Use the **Live** tab or **Ask** in the floating bubble while recording or paused. Press Return to send a question. Shift + Return adds a line. Click **Hide** to collapse the bubble. No answer is sent to anyone in the call.
+
+- **Help me reply** suggests words you could say in response to the latest question. The sparkle button does the same from the collapsed bubble.
+- **Challenge it** checks the latest proposal against what people said. **3 ideas** suggests approaches to the current problem. Type “What evidence supports the second idea?” to follow up. The assistant uses meeting material and does not search the web.
+- **Remind me to ask about the attribution campaign** pins a question. MeetCortex keeps the typed reminder if AI is unavailable. Mark it **Asked** to clear it from the bubble. Reminders belong to the meeting and do not schedule notifications.
+- **Auto replies** starts off for every meeting. Enable it to send a request when a likely question is transcribed. It checks Mac audio, or the microphone in microphone-only mode. It uses question punctuation and common English and Spanish phrases. It can miss questions or react to unrelated audio. It waits at least 20 seconds between automatic attempts. Manual requests take priority.
+- **Sources** shows matching words in the transcript with the audio source and time. Suggestions can be wrong even when the quote matches.
+
+The bubble shows the latest answer. The main window keeps the thread. After you finish, use the **Assistant** tab to review saved replies and reminders. Finishing cancels any pending live request.
 
 ## Detection and capture
 
@@ -19,16 +31,26 @@ Microphone use is a signal, not confirmation of a meeting. Browser dictation can
 
 The default records the system microphone and all Mac playback, including notifications and other apps. Use headphones to avoid echo. Choose **Microphone only** for in-person meetings or **Mac audio only** for playback. The transcript labels the audio source. It cannot identify individual speakers. The Mac default microphone replaces the old numeric capture ID.
 
-Speech appears after a pause or roughly 12 seconds of continuous speech, plus processing time. Settings default to Spanish. Choose a language or automatic detection before starting. Automatic language detection can be inaccurate for short phrases.
+Speech appears after a pause or roughly 7 seconds of continuous speech, plus processing time. A manual request processes buffered speech before asking the model. Settings default to Spanish. Choose a language or automatic detection before starting. Automatic language detection can be inaccurate for short phrases.
+
+## AI assistant settings
+
+Sign in with `codex login` or `claude auth login`. Open **Settings → AI assistant** and choose the provider. MeetCortex asks the installed CLI for its models without sending a meeting. Use **Refresh** after changing accounts or updating the CLI. If discovery fails, check that the command works in Terminal. You can still transcribe locally and change recording settings.
+
+- Each provider remembers its own model, reasoning effort and Fast mode. Switching models resets effort to the CLI default and turns Fast mode off. Unsupported options are disabled.
+- Codex starts with `gpt-6.2-sol`, medium reasoning and Fast mode. Existing preferences carry over. Claude starts with Sonnet, default effort and Fast mode off.
+- [Codex Fast mode](https://developers.openai.com/codex/speed/) and [Claude Fast mode](https://code.claude.com/docs/en/fast-mode) can increase usage or charges. The settings apply to MeetCortex requests. Actual availability depends on your CLI version, model and account.
+- The app and `npm run cli -- ask` use the same provider. A failed request never switches providers.
 
 ## Notes and privacy
 
 - Audio passes through memory to local `whisper-cli`. MeetCortex does not save audio recordings.
-- **Generate notes on finish** is on by default. **Refresh live notes every 5 minutes** is off by default. It runs only when new transcript segments are available. Disable both to keep transcription local until you explicitly request notes.
-- Every note request sends the current meeting's transcript, title, optional context and personal notes to the model through the signed-in Codex CLI. No other meetings or previous AI responses are included. Review meeting data before enabling this for confidential calls.
-- The default is `gpt-6.2-sol` with medium reasoning and Fast mode. [Fast mode](https://developers.openai.com/codex/speed/) can use more of your allowance. Change the model, reasoning level or speed in Settings. These choices only affect MeetCortex.
-- MeetCortex uses [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) with an output schema, ephemeral sessions, a read-only sandbox and a separate working directory. It ignores user configuration and disables shell tools, web search, apps, plugins and subagents. The CLI still uses your saved authentication.
-- The app saves plaintext transcripts, context, personal notes, tasks and generated Markdown in `meeting-sessions/`. Preferences are in `settings.json`. Both are ignored by Git. Deleting a meeting removes that local folder. Old transcript segments and Claude responses are still readable. Old system prompt files are ignored.
+- **Generate notes on finish** is on by default. **Refresh live notes every 5 minutes** is off by default. It runs only when new transcript segments are available. For local-only transcription, disable both, leave Auto replies off and skip AI requests.
+- Live help sends your request and the current meeting’s title, brief, personal notes, transcript, open reminders and last eight assistant exchanges to your selected provider. Switching providers during a meeting can share earlier exchanges with the new provider. For long meetings the assistant uses about 80,000 recent transcript characters and up to 16,000 more from earlier matching passages. It may miss older details.
+- Every note request sends the current meeting's transcript, title, optional context and personal notes to the model through the selected CLI. No other meetings or previous AI responses are included. Review meeting data before enabling this for confidential calls.
+- For Codex, MeetCortex uses [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) with an output schema, ephemeral sessions, a read-only sandbox and a separate working directory. It ignores user configuration and disables shell tools, web search, apps, plugins and subagents. The CLI still uses your saved authentication.
+- For [Claude Code](https://code.claude.com/docs/en/cli-reference), MeetCortex requests structured JSON in print mode with safe mode, restricted mode, no built-in tools, strict MCP configuration and no session persistence. Organization policies can still apply.
+- The app saves plaintext transcripts, context, personal notes, assistant exchanges, reminders, tasks and generated Markdown in `meeting-sessions/`. Preferences are in `settings.json`. Both are ignored by Git. Deleting a meeting removes that local folder. Old transcript segments and Claude responses are still readable. Old system prompt files are ignored.
 - Check names, assignments, dates and suggested replies before using them. A source excerpt appears only if it matches the transcript text. A match does not establish that the generated interpretation is correct.
 
 ## Build and run
@@ -37,7 +59,7 @@ Follow the [installation instructions](../../README.md#get-started) from the rep
 
 The locally signed app stores the absolute checkout path so the CLI and app share models, preferences and history. You can copy the app to your Applications folder. Keep the checkout in place and rebuild after moving it. This build is for your own Mac. It is not notarized for distribution.
 
-For development, `npm start` compiles the helper and opens Electron. For reliable macOS permission prompts, use the packaged app. Check **System Settings → Privacy & Security** for microphone and system audio access. If the Mac audio track fails, try microphone-only mode. No virtual audio driver is required.
+For development, `npm start` bundles the shared UI, compiles the helper and opens Electron. For reliable macOS permission prompts, use the packaged app. Check **System Settings → Privacy & Security** for microphone and system audio access. If the Mac audio track fails, try microphone-only mode. No virtual audio driver is required.
 
 ## CLI
 
@@ -55,5 +77,5 @@ npm run cli -- log
 
 ## Tests
 
-- `npm test` runs offline checks for detection, audio buffering, session isolation, compatibility, notes and settings.
-- `npm run smoke` uses macOS speech synthesis, the native audio converter, local Whisper, Electron and a real Codex request. It simulates a Zoom call and exercises the floating control, pause, resume, notes and deletion. It uses synthetic data and consumes Codex usage. It writes UI previews to `apps/meetcortex/out/`. It does not test microphone permissions or real call audio.
+- `npm test` runs offline checks for detection, audio buffering, session isolation, compatibility, CLI model discovery, notes and settings.
+- `npm run smoke` uses macOS speech synthesis, the native audio converter, local Whisper, Electron and real Codex requests. It simulates a Zoom call and exercises the floating control, pause, resume, a reminder, a contextual follow-up, automatic and manual replies, notes and deletion. It uses synthetic data and consumes Codex usage. It writes UI previews to `apps/meetcortex/out/`. It does not test microphone permissions or real call audio.

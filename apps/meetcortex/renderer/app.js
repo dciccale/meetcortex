@@ -3,7 +3,8 @@ let state,
   toastTimer,
   lastNotes
 const api = window.meeting
-const form = $('form')
+const assistant = setupAssistant(false)
+const preferences = setupPreferences()
 function toast(message) {
   $('toast').hidden = false
   $('toast').textContent = message
@@ -53,7 +54,7 @@ function drawWave() {
   }
 }
 function list() {
-  const query = $('search').value.toLowerCase().trim()
+  const query = ($('search').value || '').toLowerCase().trim()
   const items = state.items.filter((item) =>
     (item.title + ' ' + dateLabel(item.id)).toLowerCase().includes(query),
   )
@@ -61,7 +62,7 @@ function list() {
   if (!items.length)
     $('list').append(node('p', query ? 'No matching meetings.' : 'Your meetings will appear here.'))
   for (const item of items) {
-    const button = node('button')
+    const button = node('wa-button')
     button.classList.toggle('chosen', item.id === state.selected)
     button.disabled = Boolean(state.active)
     button.append(
@@ -138,10 +139,11 @@ function notes() {
     state.thinking,
     state.active,
     state.settings.autoNotes,
+    state.settings.provider,
   ])
   if (
     lastNotes === signature ||
-    (result.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')
+    (result.contains(document.activeElement) && document.activeElement.tagName === 'WA-TEXTAREA')
   )
     return
   lastNotes = signature
@@ -151,8 +153,11 @@ function notes() {
       node(
         'p',
         state.active && state.settings.autoNotes
-          ? 'Codex will write notes when you finish. Generate a preview any time.'
-          : 'Generate a summary, decisions, action items and a follow-up draft with Codex.',
+          ? providerLabel(state.settings.provider) +
+              ' will write notes when you finish. Generate a preview any time.'
+          : 'Generate a summary, decisions, action items and a follow-up draft with ' +
+              providerLabel(state.settings.provider) +
+              '.',
       ),
     )
   }
@@ -167,19 +172,17 @@ function notes() {
     bullets('Decisions', notes.decisions)
     if (notes.actions.length) result.append(node('h3', 'Next steps'))
     notes.actions.forEach((action, i) => {
-      const row = node('label', '', 'task')
-      const box = node('input')
-      box.type = 'checkbox'
+      const box = node('wa-checkbox', '', 'task')
       box.checked = done.includes(i)
       box.onchange = () => {
-        meeting.done = [...result.querySelectorAll('input')].flatMap((b, n) => (b.checked ? [n] : []))
+        meeting.done = [...result.querySelectorAll('wa-checkbox')].flatMap((b, n) => (b.checked ? [n] : []))
         act('edit', { id: meeting.id, fields: { done: meeting.done } })
       }
       const body = node('div', action.task)
       const who = [action.owner, action.due].filter(Boolean).join(' · ')
       if (who) body.append(node('small', who))
-      row.append(box, body)
-      result.append(row)
+      box.append(body)
+      result.append(box)
       if (action.quote) {
         const details = node('details')
         details.append(node('summary', 'Source'), node('blockquote', action.quote))
@@ -189,14 +192,14 @@ function notes() {
     bullets(meeting.live ? 'Ask next' : 'Open questions', notes.questions)
     if (notes.followUp) {
       const head = node('div', '', 'row')
-      const copy = node('button', 'Copy draft')
-      const draft = node('textarea')
+      const copy = node('wa-button', 'Copy draft')
+      const draft = node('wa-textarea')
       draft.value = notes.followUp
       draft.maxLength = 20000
-      draft.oninput = () => act('edit', { id: meeting.id, fields: { followUp: draft.value } })
+      draft.oninput = () => act('edit', { id: meeting.id, fields: { followUp: draft.value || '' } })
       draft.rows = 5
       draft.setAttribute('aria-label', 'Follow-up draft')
-      copy.onclick = () => copyText(draft.value)
+      copy.onclick = () => copyText(draft.value || '')
       head.append(node('h3', 'Follow-up draft'), copy)
       result.append(head, draft)
     }
@@ -212,11 +215,20 @@ function panels() {
   $('hero').hidden = !isNew
   $('begin').hidden = !isNew
   $('tabs').hidden = isNew
+  const pins = state.meeting?.reminders.filter((r) => !r.done).length || 0
+  $('liveTab').hidden = !state.active && !state.meeting?.exchanges.length && !state.meeting?.reminders.length
+  $('liveTab').textContent = (state.active ? 'Live' : 'Assistant') + (pins ? ' · ' + pins : '')
+  $('assistant').hidden = isNew || tab !== 'live'
+  const latest = state.meeting?.segments.at(-1)
+  $('heard').hidden = tab !== 'live' || !state.active
+  $('heard').textContent = latest
+    ? (latest.source === 'mic' ? 'Mic' : 'Mac') + ' · ' + clock(latest.offset) + '   ' + latest.text
+    : 'Waiting for speech…'
   $('context').hidden = !isNew && tab !== 'context'
   $('personal').hidden = isNew || tab !== 'notes'
   $('notes').hidden = isNew || tab !== 'notes'
   $('transcript').hidden = isNew || tab !== 'transcript'
-  $('copy').hidden = tab === 'context' || (tab === 'notes' && !state.meeting?.notes)
+  $('copy').hidden = tab === 'live' || tab === 'context' || (tab === 'notes' && !state.meeting?.notes)
   document
     .querySelectorAll('[data-tab]')
     .forEach((button) => button.classList.toggle('active', button.dataset.tab === tab))
@@ -227,7 +239,7 @@ function render(next) {
   state = next
   const { settings, meeting, active, selected, status, offer, mode } = state
   if (changed || finished) {
-    tab = active ? 'transcript' : 'notes'
+    tab = active ? 'live' : 'notes'
     document.querySelector('.scroll').scrollTop = 0
   }
   document.body.classList.toggle('fresh', !selected)
@@ -258,10 +270,10 @@ function render(next) {
   $('privacy').textContent =
     'Local transcription  ·  ' +
     (settings.previews
-      ? 'Live Codex notes every 5 min'
+      ? 'Live ' + providerLabel(settings.provider) + ' notes every 5 min'
       : settings.autoNotes
-        ? 'Codex notes on finish'
-        : 'Manual Codex notes')
+        ? providerLabel(settings.provider) + ' notes on finish'
+        : 'Manual ' + providerLabel(settings.provider) + ' notes')
   $('detect').textContent = state.monitorError
     ? 'Detection unavailable'
     : { off: 'Detection off', ask: 'Detection on', auto: 'Auto-start on' }[settings.detection]
@@ -272,45 +284,22 @@ function render(next) {
     node('span', status || (offer ? offer + ' is using the microphone.' : state.monitorError)),
   )
   if (offer && !status) {
-    const button = node('button', 'Transcribe')
+    const button = node('wa-button', 'Transcribe')
     button.onclick = () => act('start')
     banner.append(button)
   }
   if (status || offer) {
-    const close = node('button')
+    const close = node('wa-button')
     close.append(icon('x'))
     close.onclick = () => act(status ? 'clear' : 'dismiss')
     banner.append(close)
   }
   list()
   panels()
+  assistant.render(state)
   clockTick()
   notes()
   transcript()
-}
-function preferences() {
-  for (const input of form.elements) {
-    if (!input.name) continue
-    const value = state.settings[input.name]
-    if (input.type === 'checkbox') input.checked = value
-    else input.value = value
-  }
-  form.elements.login.disabled = !state.settings.packaged
-  $('settingsError').textContent = ''
-  $('settings').showModal()
-}
-form.onsubmit = async (event) => {
-  event.preventDefault()
-  const values = {}
-  for (const field of form.elements) {
-    if (field.name) values[field.name] = field.type === 'checkbox' ? field.checked : field.value.trim()
-  }
-  try {
-    await api.act('settings', values)
-    $('settings').close()
-  } catch (e) {
-    $('settingsError').textContent = e.message.split('Error: ').pop()
-  }
 }
 async function copyText(text) {
   await api.act('copy', { text })
@@ -322,7 +311,8 @@ $('copy').onclick = async () => {
     toast('Notes copied')
   } else copyText(state.meeting.segments.map((s) => s.text).join('\n'))
 }
-$('preferences').onclick = $('source').onclick = preferences
+$('preferences').onclick = () => preferences()
+$('source').onclick = () => preferences(true)
 $('search').oninput = list
 $('remove').onclick = () => $('delete').showModal()
 $('confirm').onclick = () => {
@@ -337,11 +327,15 @@ document.querySelectorAll('[data-tab]').forEach(
     (button.onclick = () => {
       tab = button.dataset.tab
       panels()
+      if (tab === 'live') {
+        assistant.showLatest()
+        if (state.active) assistant.focus()
+      }
       transcript()
     }),
 )
 for (const [id, key] of Object.entries({ title: 'title', brief: 'context', jot: 'personal' })) {
-  $(id).oninput = () => act('edit', { id: state.selected, fields: { [key]: $(id).value } })
+  $(id).oninput = () => act('edit', { id: state.selected, fields: { [key]: $(id).value || '' } })
 }
 $('new').onclick = () => {
   act('select', null)

@@ -2,6 +2,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 
+const { providers, efforts, validModel } = require('./providers')
+
 const ROOT = process.env.MEETCORTEX_HOME || path.resolve(__dirname, '../../..')
 const dir = path.join(ROOT, 'meeting-sessions')
 const settingsFile = path.join(ROOT, 'settings.json')
@@ -13,6 +15,8 @@ const defaults = {
   autoFinish: true,
   autoNotes: true,
   previews: false,
+  provider: 'codex',
+  claude: { model: 'sonnet', effort: '', fast: false },
   model: 'gpt-6.2-sol',
   effort: 'medium',
   fast: true,
@@ -34,19 +38,23 @@ function validate(settings) {
   if (
     !['ask', 'auto', 'off'].includes(settings.detection) ||
     !['mic', 'both', 'system'].includes(settings.source) ||
-    !['low', 'medium', 'high'].includes(settings.effort) ||
+    !providers.includes(settings.provider) ||
+    ![settings, settings.claude].every(
+      (profile) =>
+        profile &&
+        validModel(profile.model) &&
+        (profile.effort === '' || efforts.includes(profile.effort)) &&
+        typeof profile.fast === 'boolean',
+    ) ||
     !/^[a-z]{2,3}$|^auto$/.test(settings.language) ||
-    !/^[\w.-]{2,80}$/.test(settings.model) ||
-    ![settings.fast, settings.previews, settings.autoNotes, settings.autoFinish].every(
-      (x) => typeof x === 'boolean',
-    )
+    ![settings.previews, settings.autoNotes, settings.autoFinish].every((x) => typeof x === 'boolean')
   ) {
     throw Error('Check the model, language and recording preferences.')
   }
   return settings
 }
 function settings() {
-  return validate({ ...defaults, ...JSON.parse(read(settingsFile, '{}')) })
+  return validate({ ...defaults, claude: { ...defaults.claude }, ...JSON.parse(read(settingsFile, '{}')) })
 }
 function saveSettings(value) {
   const next = settings()
@@ -94,6 +102,8 @@ function meta(id) {
     context: '',
     personal: '',
     done: [],
+    exchanges: [],
+    reminders: [],
     notes: null,
     duration: 0,
     ...JSON.parse(read(path.join(root, 'meeting.json'), '{}')),

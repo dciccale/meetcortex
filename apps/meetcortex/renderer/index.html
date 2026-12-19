@@ -4,160 +4,203 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; connect-src data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>MeetCortex</title>
+    <link rel="stylesheet" href="../out/ui.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="assistant.css" />
   </head>
   <body>
     <aside>
       <div class="brand"><i class="logo"></i>MeetCortex</div>
-      <button class="primary" id="new"><i data-icon="plus"></i>New meeting<kbd>⌘ N</kbd></button>
+      <wa-button class="primary" id="new"><i data-icon="plus"></i>New meeting<kbd>⌘ N</kbd></wa-button>
       <label class="search"
         ><i data-icon="search"></i
-        ><input id="search" type="search" placeholder="Find a meeting" aria-label="Find a meeting"
-      /></label>
+        ><wa-input
+          id="search"
+          type="search"
+          placeholder="Find a meeting"
+          aria-label="Find a meeting"
+        ></wa-input
+      ></label>
       <div class="eyebrow">Meetings</div>
       <nav id="list"></nav>
       <div class="foot">
-        <button id="preferences"><i data-icon="settings"></i>Settings</button><span id="detect"></span>
+        <wa-button id="preferences"><i data-icon="settings"></i>Settings</wa-button><span id="detect"></span>
       </div>
     </aside>
     <main>
       <header>
         <div id="date"></div>
         <div class="row">
-          <button id="source"></button
-          ><button id="remove" title="Delete meeting" aria-label="Delete meeting">
+          <wa-button id="source"></wa-button
+          ><wa-button id="remove" title="Delete meeting" aria-label="Delete meeting">
             <i data-icon="trash"></i>
-          </button>
+          </wa-button>
         </div>
       </header>
       <div id="banner" role="status" hidden></div>
       <div class="scroll">
         <article>
           <section id="hero"><div id="wave" aria-hidden="true"></div></section>
-          <input
+          <wa-input
             id="title"
             maxlength="120"
             type="text"
             placeholder="New meeting"
             aria-label="Meeting title"
-          />
+          ></wa-input>
           <div class="row" id="recordbar">
             <div id="time"></div>
             <div id="volume"></div>
-            <button id="pause"></button
-            ><button id="stop" class="primary"><i data-icon="stop"></i>Finish</button>
+            <wa-button id="pause"></wa-button
+            ><wa-button id="stop" class="primary"><i data-icon="stop"></i>Finish</wa-button>
           </div>
           <div id="tabs">
-            <button data-tab="notes">Notes</button><button data-tab="transcript">Transcript</button
-            ><button data-tab="context">Context</button>
+            <wa-button data-tab="live" id="liveTab">Live</wa-button>
+            <wa-button data-tab="notes">Notes</wa-button
+            ><wa-button data-tab="transcript">Transcript</wa-button
+            ><wa-button data-tab="context">Context</wa-button>
             <div class="grow"></div>
-            <button id="copy"><i data-icon="copy"></i>Copy</button>
+            <wa-button id="copy"><i data-icon="copy"></i>Copy</wa-button>
           </div>
+          <section id="assistant" hidden></section>
+          <div id="heard" hidden></div>
           <section id="context" class="panel">
             <label for="brief"><i data-icon="focus"></i>Meeting context <span>Optional</span></label>
-            <textarea
+            <wa-textarea
               id="brief"
+              aria-label="Meeting context"
               maxlength="20000"
               rows="4"
               placeholder="What are we discussing? Add names, background, or a question you want answered."
-            ></textarea>
+            ></wa-textarea>
           </section>
           <section id="personal" class="panel">
             <label for="jot"><i data-icon="pen"></i>My notes</label>
-            <textarea id="jot" maxlength="20000" rows="3" placeholder="Jot down what matters."></textarea>
+            <wa-textarea
+              id="jot"
+              aria-label="My notes"
+              maxlength="20000"
+              rows="3"
+              placeholder="Jot down what matters."
+            ></wa-textarea>
           </section>
           <section id="notes">
             <div class="row tools">
               <h2 id="notesTitle">Meeting notes</h2>
-              <button class="soft" id="generate"></button>
+              <wa-button class="soft" id="generate"></wa-button>
             </div>
             <div id="noteError" role="status"></div>
             <div id="result"></div>
           </section>
           <section id="transcript"></section>
           <div id="begin">
-            <button id="start" class="primary">
+            <wa-button id="start" class="primary">
               <i data-icon="mic"></i>Start transcribing<kbd>⌘ ↵</kbd>
-            </button>
+            </wa-button>
             <p id="privacy"></p>
           </div>
         </article>
       </div>
     </main>
-    <dialog id="settings">
+    <dialog id="settings" aria-labelledby="settingsHeading">
       <form id="form">
         <div class="row">
-          <h2>Settings</h2>
-          <button type="button" class="close" aria-label="Close"><i data-icon="x"></i></button>
+          <h2 id="settingsHeading">Settings</h2>
+          <wa-button type="button" class="close" aria-label="Close"><i data-icon="x"></i></wa-button>
         </div>
-        <h3>Capture</h3>
-        <label
-          >When a call is detected<select name="detection">
-            <option value="ask">Ask before recording</option>
-            <option value="auto">Start automatically</option>
-            <option value="off">Do nothing</option>
-          </select></label
-        >
-        <p>
-          Detects microphone use in call apps and browsers. Voice search or dictation can also trigger it.
-          Make sure participants agree before recording.
-        </p>
-        <label>Finish after 30 seconds without a call<input name="autoFinish" type="checkbox" /></label>
-        <label>Open in the menu bar at login<input name="login" type="checkbox" /></label>
-        <label
-          >Audio source<select name="source">
-            <option value="both">Microphone + Mac audio</option>
-            <option value="mic">Microphone only</option>
-            <option value="system">Mac audio only</option>
-          </select></label
-        >
-        <p>
-          Mac audio includes other apps and notifications. Use headphones to avoid echo. Changes apply to the
-          next capture.
-        </p>
-        <label
-          >Spoken language<select name="language">
-            <option value="auto">Detect automatically</option>
-            <option value="es">Spanish</option>
-            <option value="en">English</option>
-            <option value="de">German</option>
-            <option value="fr">French</option>
-            <option value="pt">Portuguese</option>
-            <option value="it">Italian</option>
-            <option value="ca">Catalan</option>
-          </select></label
-        >
-        <h3>Codex CLI</h3>
-        <label>Generate notes on finish<input name="autoNotes" type="checkbox" /></label>
-        <p>
-          Generating notes sends this transcript, title, context and personal notes to Codex. Audio stays on
-          your Mac. Leave both note options off for manual generation.
-        </p>
-        <label>Refresh live notes every 5 minutes<input name="previews" type="checkbox" /></label>
-        <label>Model<input name="model" type="text" required maxlength="80" /></label>
-        <label
-          >Reasoning<select name="effort">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select></label
-        >
-        <label>Fast mode · higher usage<input name="fast" type="checkbox" /></label>
-        <div class="end"><span id="settingsError"></span><button class="primary">Save settings</button></div>
+        <div id="categories" role="group" aria-label="Settings category">
+          <wa-button type="button" id="aiTab"><i data-icon="stars"></i>AI assistant</wa-button>
+          <wa-button type="button" id="captureTab"><i data-icon="sound"></i>Recording</wa-button>
+        </div>
+        <section id="aiSettings">
+          <div class="field">
+            <label for="provider">Provider</label>
+            <wa-select id="provider" size="s" aria-label="Provider">
+              <wa-option value="codex">Codex CLI</wa-option>
+              <wa-option value="claude">Claude Code</wa-option>
+            </wa-select>
+          </div>
+          <div class="field">
+            <label for="model">Model</label><wa-select id="model" size="s" aria-label="Model"></wa-select>
+          </div>
+          <div class="row catalog">
+            <span id="catalogStatus" role="status"></span
+            ><wa-button type="button" id="refresh">Refresh</wa-button>
+          </div>
+          <div class="field">
+            <label for="effort">Reasoning effort</label
+            ><wa-select id="effort" size="s" aria-label="Reasoning effort"></wa-select>
+          </div>
+          <wa-switch id="fast">Fast mode</wa-switch>
+          <p id="speedHint"></p>
+          <h3>Meeting notes</h3>
+          <wa-switch data-setting="autoNotes">Generate notes on finish</wa-switch>
+          <wa-switch data-setting="previews">Refresh live notes every 5 minutes</wa-switch>
+          <p id="privacyHint"></p>
+        </section>
+        <section id="captureSettings" hidden>
+          <div class="field">
+            <label for="detection">When a call is detected</label>
+            <wa-select id="detection" data-setting="detection" size="s" aria-label="When a call is detected">
+              <wa-option value="ask">Ask before recording</wa-option>
+              <wa-option value="auto">Start automatically</wa-option>
+              <wa-option value="off">Do nothing</wa-option>
+            </wa-select>
+          </div>
+          <p>
+            Detects microphone use in call apps and browsers. Voice search or dictation can also trigger it.
+            Make sure participants agree before recording.
+          </p>
+          <wa-switch data-setting="autoFinish">Finish after 30 seconds without a call</wa-switch>
+          <wa-switch id="login" data-setting="login">Open in the menu bar at login</wa-switch>
+          <h3>Audio</h3>
+          <div class="field">
+            <label for="audio">Audio source</label>
+            <wa-select id="audio" data-setting="source" size="s" aria-label="Audio source">
+              <wa-option value="both">Microphone + Mac audio</wa-option>
+              <wa-option value="mic">Microphone only</wa-option>
+              <wa-option value="system">Mac audio only</wa-option>
+            </wa-select>
+          </div>
+          <p>
+            Mac audio includes other apps and notifications. Use headphones to avoid echo. Changes apply to
+            the next capture.
+          </p>
+          <div class="field">
+            <label for="language">Spoken language</label>
+            <wa-select id="language" data-setting="language" size="s" aria-label="Spoken language">
+              <wa-option value="auto">Detect automatically</wa-option>
+              <wa-option value="es">Spanish</wa-option>
+              <wa-option value="en">English</wa-option>
+              <wa-option value="de">German</wa-option>
+              <wa-option value="fr">French</wa-option>
+              <wa-option value="pt">Portuguese</wa-option>
+              <wa-option value="it">Italian</wa-option>
+              <wa-option value="ca">Catalan</wa-option>
+            </wa-select>
+          </div>
+        </section>
+        <div class="end">
+          <span id="settingsError" role="alert"></span
+          ><wa-button type="submit" class="primary" id="save">Save settings</wa-button>
+        </div>
       </form>
     </dialog>
     <dialog id="delete">
       <h2>Delete this meeting?</h2>
       <p>The transcript, notes and context will be permanently removed from this Mac.</p>
       <div class="end">
-        <button class="close">Cancel</button><button id="confirm" class="danger">Delete</button>
+        <wa-button class="close">Cancel</wa-button><wa-button id="confirm" class="danger">Delete</wa-button>
       </div>
     </dialog>
     <div id="toast" role="status" hidden></div>
+    <script src="../out/ui.js"></script>
     <script src="common.js"></script>
+    <script src="assistant.js"></script>
+    <script src="settings.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

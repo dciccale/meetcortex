@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id)
 const shapes = {
+  send: 'M12 20V4m-7 7 7-7 7 7',
   plus: 'M12 5v14M5 12h14',
   search: 'M17 17l4 4 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
   mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4',

@@ -8,7 +8,7 @@ process.env.MEETCORTEX_HOME = home
 test.after(() => fs.rmSync(home, { recursive: true, force: true }))
 const store = require('../lib/sessions')
 const { identify, detector } = require('../lib/detection')
-const { prompt, parseNotes, analyze } = require('../lib/codex')
+const { prompt, parseNotes, analyze } = require('../lib/notes')
 const { Utterance, wav } = require('../lib/whisper')
 
 test('ask first, use Sol medium Fast and preserve old preferences', () => {
@@ -117,4 +117,19 @@ test('ignore silence, cut on a gap, flush the last phrase exactly once', () => {
   const encoded = wav(out[0])
   assert.equal(encoded.readUInt32LE(24), 16000)
   assert.equal(encoded.readUInt32LE(40), out[0].length)
+})
+
+test('provider changes preserve legacy Codex settings and keep Claude choices separate', () => {
+  const original = store.settings()
+  assert.equal(original.provider, 'codex')
+  const claude = { model: 'opus', effort: 'max', fast: true }
+  store.saveSettings({ ...original, provider: 'claude', claude })
+  const saved = store.settings()
+  assert.deepEqual(saved.claude, claude)
+  assert.equal(saved.model, original.model)
+  assert.equal(saved.provider, 'claude')
+  assert.throws(() => store.saveSettings({ ...saved, provider: 'unknown' }))
+  assert.throws(() => store.saveSettings({ ...saved, claude: { ...claude, model: '--help' } }))
+  store.saveSettings({ ...saved, provider: 'codex' })
+  assert.deepEqual(store.settings().claude, claude)
 })
