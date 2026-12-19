@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MeetCortex — Meeting notes for Mac</title>
+    <title>MeetCortex — Live meeting assistant for Mac</title>
     <meta
       name="description"
-      content="Transcribe meetings locally with Whisper on your Mac. Use Codex for decisions, action items and a follow-up draft. Open source under MIT."
+      content="Ask questions while you listen. Get suggested replies, counterpoints and reminders from your meeting with Codex or Claude. Open source for macOS."
     />
     <meta name="theme-color" content="#f9f8ef" />
     <link rel="icon" href="./mark.svg" />
@@ -45,15 +45,15 @@
         <div class="wrap intro">
           <div class="lead">
             <div class="kicker"><span></span> Open source for macOS</div>
-            <h1>Stay in the<br /><em>conversation.</em></h1>
+            <h1>An extra <em>5 IQ</em><br />in every call.</h1>
             <p>
-              MeetCortex transcribes calls on your Mac. Use Codex to capture decisions, track next steps and
-              draft a follow-up.
+              Find the words to reply, check an assumption or remember what to ask. MeetCortex uses the
+              conversation so far to help while everyone’s still here.
             </p>
             <div class="actions">
-              <button class="primary" data-install>
+              <wa-button class="primary" data-install>
                 <svg><use href="#apple" /></svg>Get started on Mac
-              </button>
+              </wa-button>
               <a href="#how"
                 >How it works <svg><use href="#arrow" /></svg
               ></a>
@@ -64,44 +64,50 @@
             <div class="window">
               <div class="chrome"><span></span><span></span><span></span><b>MeetCortex</b></div>
               <div class="paper">
-                <small>Wednesday, 14 October &nbsp; · &nbsp; 10:30 AM</small>
-                <h2>Design weekly</h2>
+                <small>Interactive example &nbsp; · &nbsp; Marketing</small>
+                <h2>Campaign review</h2>
                 <div class="switch" aria-label="Preview panels" role="group">
-                  <button aria-pressed="true" data-view="notes">Notes</button>
-                  <button aria-pressed="false" data-view="transcript">Transcript</button>
-                  <button aria-pressed="false" data-view="context">Context</button>
+                  <wa-button aria-pressed="true" data-view="live">Live</wa-button>
+                  <wa-button aria-pressed="false" data-view="notes">Notes</wa-button>
+                  <wa-button aria-pressed="false" data-view="transcript">Transcript</wa-button>
+                  <wa-button aria-pressed="false" data-view="context">Context</wa-button>
                 </div>
-                <div id="notes">
-                  <h3>Decisions</h3>
-                  <p>
-                    Launch the new onboarding flow on Monday. Keep the welcome screen short and move the tour
-                    to Settings.
-                  </p>
+                <div id="live">
+                  <p>“Spend doubled, but tracked orders only rose 10%. Should we cut the campaign?”</p>
+                  <div class="demo-response" aria-live="polite">
+                    <strong id="answerTitle">Possible reply</strong>
+                    <p id="answer">
+                      “Before we cut it, can we compare total orders with tracked orders? We might have a
+                      measurement problem.”
+                    </p>
+                  </div>
+                  <div class="examples" role="group" aria-label="Try a live request">
+                    <wa-button aria-pressed="true" data-example="reply">Help me reply</wa-button>
+                    <wa-button aria-pressed="false" data-example="challenge">Challenge it</wa-button>
+                    <wa-button aria-pressed="false" data-example="ideas">3 ideas</wa-button>
+                  </div>
+                </div>
+                <div id="notes" hidden>
+                  <h3>Decision</h3>
+                  <p>Keep this week’s budget steady while we check the tracking data.</p>
                   <h3>Next steps</h3>
-                  <label
-                    ><input type="checkbox" checked /><span class="task">Update welcome copy</span>
-                    <span>Mia</span></label
+                  <wa-checkbox checked
+                    ><span class="task">Check the attribution window</span><span>Mia</span></wa-checkbox
                   >
-                  <label
-                    ><input type="checkbox" /><span class="task">Share final screens</span>
-                    <span>Leo</span></label
-                  >
+                  <wa-checkbox><span class="task">Compare order totals</span><span>Leo</span></wa-checkbox>
                 </div>
                 <div id="transcript" hidden>
                   <p>
-                    <b>Mic · 08:14</b> Let’s launch the new onboarding flow on Monday. Mia, can you shorten
-                    the welcome copy?
+                    <b>Mac · 08:14</b> Spend doubled, but tracked orders only rose 10%. Should we cut the
+                    campaign?
                   </p>
-                  <p>
-                    <b>Mac · 08:21</b> Done. We agreed to move the tour to Settings. Leo will share the final
-                    screens.
-                  </p>
+                  <p><b>Mic · 08:21</b> Did we change how we count a sale after someone clicks an ad?</p>
                 </div>
                 <div id="context" hidden>
                   <h3>Meeting context</h3>
                   <p>
-                    We’re reviewing the onboarding changes. Listen for the launch date, what belongs on the
-                    first screen and who owns the final handoff.
+                    We’re reviewing paid social. Help me check the evidence before we change the budget.
+                    Remind me to ask about the attribution window.
                   </p>
                 </div>
               </div>
@@ -109,21 +115,21 @@
             <div class="bubble">
               <div class="bars" aria-hidden="true"></div>
               <div><strong id="status">Transcribing</strong><small id="timer">08:26</small></div>
-              <button id="pause" aria-label="Pause demo">
+              <wa-button id="pause" aria-label="Pause demo">
                 <svg viewBox="0 0 24 24"><path d="M8 6v12m8-12v12" /></svg>
-              </button>
-              <button id="stop" aria-label="Finish demo">
+              </wa-button>
+              <wa-button id="stop" aria-label="Finish demo">
                 <svg viewBox="0 0 24 24">
                   <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
                 </svg>
-              </button>
+              </wa-button>
             </div>
           </section>
         </div>
       </div>
       <section class="wrap section" id="how">
         <div class="kicker">How it works</div>
-        <h2>From the first hello to the <em>follow-up.</em></h2>
+        <h2>Ask while it <em>still matters.</em></h2>
         <div class="steps">
           <div>
             <span>01</span>
@@ -132,18 +138,18 @@
           </div>
           <div>
             <span>02</span>
-            <h3>Listen in the moment</h3>
+            <h3>Ask as you listen</h3>
             <p>
-              When your call app uses the microphone, a small bubble offers to transcribe. Pause, resume or
-              jot down an idea without leaving the call.
+              Open Ask in the floating bubble. Type a follow-up, request three ideas or turn on automatic
+              replies for this call.
             </p>
           </div>
           <div>
             <span>03</span>
-            <h3>Check the details</h3>
+            <h3>Remember the question</h3>
             <p>
-              Review decisions and tasks alongside the transcript. Edit the follow-up draft and copy it when
-              you’re ready to send it yourself.
+              Type “Remind me to ask about attribution.” Keep the question pinned until you ask. Review
+              decisions and next steps after the call.
             </p>
           </div>
         </div>
@@ -160,8 +166,9 @@
               and notes as files on your Mac.
             </p>
             <p>
-              AI notes send the meeting text, context and personal notes to Codex. Notes on finish are on by
-              default. Switch off automatic notes and live previews to keep transcription local.
+              Live help sends your request, transcript, brief, notes and recent conversation with the
+              assistant to Codex or Claude. Auto replies start off. Notes on finish start on. To keep
+              everything local, turn off automatic notes and previews and skip AI requests.
             </p>
             <a href="https://github.com/dciccale/meetcortex/tree/main/apps/meetcortex#notes-and-privacy"
               >Read the privacy details <svg><use href="#external" /></svg
@@ -191,10 +198,11 @@
             </p>
           </details>
           <details>
-            <summary>Do I need a Codex account?</summary>
+            <summary>Do I need an AI account?</summary>
             <p>
-              You can transcribe and take your own notes without Codex. For AI notes, sign in through the
-              Codex CLI. Requests count toward your Codex usage.
+              Local transcription and manual notes work without an account. For live help and AI notes, sign
+              in to Codex CLI or Claude Code. Choose your provider and model in Settings. Usage limits and
+              charges depend on your account.
             </p>
           </details>
           <details>
@@ -203,9 +211,9 @@
               MeetCortex is MIT-licensed. Build it on your Mac using Node.js, Homebrew and Xcode Command Line
               Tools.
             </p>
-            <button class="link" data-install>
+            <wa-button class="link" data-install>
               View setup commands <svg><use href="#arrow" /></svg>
-            </button>
+            </wa-button>
           </details>
         </div>
       </section>
@@ -218,7 +226,7 @@
       ></a>
     </footer>
     <dialog aria-labelledby="install-title">
-      <form method="dialog"><button aria-label="Close setup">×</button></form>
+      <wa-button id="close" aria-label="Close setup">×</wa-button>
       <h2 id="install-title">Build on your Mac</h2>
       <p>
         Use macOS 14.4 or newer with Node.js 24, npm, Homebrew and Xcode Command Line Tools. Run these
@@ -233,11 +241,11 @@ curl -fL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
 npm run package
 open apps/meetcortex/release/MeetCortex-darwin-*/MeetCortex.app</code></pre>
       <p>
-        For AI notes, install <code>@openai/codex</code> with npm and run <code>codex login</code>. Keep the
-        checkout in place after building.
+        For live help and AI notes, sign in to Codex CLI or Claude Code. Open Settings to choose a model. Keep
+        the checkout in place after building.
       </p>
       <div class="actions">
-        <button id="copy" class="primary">Copy commands</button
+        <wa-button id="copy" class="primary">Copy commands</wa-button
         ><a href="https://github.com/dciccale/meetcortex#get-started"
           >Full guide <svg><use href="#external" /></svg
         ></a>

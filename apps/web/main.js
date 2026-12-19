@@ -1,6 +1,8 @@
+import '@meetcortex/ui'
 import './landscape.js'
 
 const dialog = document.querySelector('dialog')
+document.querySelector('#close').onclick = () => dialog.close()
 const copy = document.querySelector('#copy')
 for (const trigger of document.querySelectorAll('[data-install]')) {
   trigger.onclick = () => {
@@ -29,6 +31,27 @@ for (const tab of tabs) {
       other.setAttribute('aria-pressed', other === tab)
       document.getElementById(other.dataset.view).hidden = other !== tab
     }
+  }
+}
+
+const examples = {
+  reply: ['Possible reply', document.querySelector('#answer').textContent],
+  challenge: [
+    'Counterpoint',
+    'Tracked orders alone can’t tell us whether the ads worked. Did the attribution window change between the two periods?',
+  ],
+  ideas: [
+    'Three ways to check',
+    '1. Compare store and ad platform totals.\n2. Test checkout tracking on mobile.\n3. Run a small holdout test.',
+  ],
+}
+const actions = document.querySelectorAll('[data-example]')
+for (const action of actions) {
+  action.onclick = () => {
+    const [title, answer] = examples[action.dataset.example]
+    document.querySelector('#answerTitle').textContent = title
+    document.querySelector('#answer').textContent = answer
+    for (const other of actions) other.setAttribute('aria-pressed', other === action)
   }
 }
 
@@ -66,6 +89,7 @@ function play(active) {
 }
 pause.onclick = () => {
   if (stop.hidden) {
+    tabs[0].click()
     seconds = 506
     tick()
   }
@@ -76,5 +100,5 @@ stop.onclick = () => {
   stop.hidden = true
   status.textContent = 'Notes ready'
   pause.setAttribute('aria-label', 'Restart demo')
-  tabs[0].click()
+  tabs[1].click()
 }
