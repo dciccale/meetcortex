@@ -1,198 +1,70 @@
 # MeetCortex
 
-Live AI support for sharper meetings.
+A macOS menu bar app for meetings. Whisper transcribes microphone and Mac audio locally. Codex CLI turns the transcript into notes, decisions, tasks, open questions and a follow-up draft. No meeting bot joins the call.
 
-Electron app and companion CLI for live meeting transcription with local Whisper plus Claude follow-up analysis.
+## Use it
 
-The project is designed to keep meeting data on your machine. Runtime transcripts, Claude responses, local settings, and optional prompt overrides are intentionally ignored by git.
+1. Open MeetCortex. Close the window to leave it running in the menu bar. Use **Settings** to enable launch at login in the packaged app.
+2. Optionally type a title and context before a call. For example, “This is a design review. Focus on decisions that affect the mobile release.” This draft stays in memory until the next meeting starts or the app quits.
+3. Start manually with **⌘ Return**, or click **Start** when the floating control detects a call. Confirm that participants agree to recording. Allow microphone and system audio access when macOS asks.
+4. Drag the floating control by the waveform. Click the timer to open the meeting. Pause and resume as needed. Add your own observations under **Notes**. Use **Generate notes** during a call for a preview and possible questions.
+5. Click **Finish** to process the remaining audio and generate the final notes. Review the quotes under action items. Check off tasks, edit the draft and copy it when ready. MeetCortex never sends the draft.
+6. Use **⌘ N** for another meeting or **⌘ ,** for settings. Use **⌘ Q** to quit. Finish before quitting to get automatic notes. If a request fails, reopen the saved transcript and regenerate.
 
-## What You Need
+## Detection and capture
 
-- macOS
-- Node.js 18+ and npm
-- `whisper.cpp` with the `whisper-stream` binary available in `PATH`
-- Anthropic Claude Code CLI installed and authenticated
-- Optional: `BlackHole 2ch` if you want to capture system audio from calls instead of microphone-only input
+The native helper checks macOS Core Audio every three seconds for microphone use by Zoom, Teams, FaceTime, Slack, Discord, Webex, WhatsApp and supported browsers. It checks audio process identifiers without reading calendar data, window titles or browser pages. Detection takes two consecutive samples. The default is **Ask before recording**. Automatic recording and starting at login are separate opt-ins.
 
-## Install
+Microphone use is a signal, not confirmation of a meeting. Browser dictation can trigger a prompt. Listen-only calls, some browser helpers and muted calls may go undetected. A meeting linked to a detected call finishes after 30 seconds without a recognized input. Disable automatic finish if your call app releases the microphone on mute.
 
-### 1. Install system dependencies
+The default records the system microphone and all Mac playback, including notifications and other apps. Use headphones to avoid echo. Choose **Microphone only** for in-person meetings or **Mac audio only** for playback. The transcript labels the audio source. It cannot identify individual speakers. The Mac default microphone replaces the old numeric capture ID.
 
-Using Homebrew:
+Speech appears after a pause or roughly 12 seconds of continuous speech, plus processing time. Settings default to Spanish. Choose a language or automatic detection before starting. Automatic language detection can be inaccurate for short phrases.
 
-```bash
+## Notes and privacy
+
+- Audio passes through memory to local `whisper-cli`. MeetCortex does not save audio recordings.
+- **Generate notes on finish** is on by default. **Refresh live notes every 5 minutes** is off by default. It runs only when new transcript segments are available. Disable both to keep transcription local until you explicitly request notes.
+- Every note request sends the current meeting's transcript, title, optional context and personal notes to the model through the signed-in Codex CLI. No other meetings or previous AI responses are included. Review meeting data before enabling this for confidential calls.
+- The default is `gpt-6.2-sol` with medium reasoning and Fast mode. [Fast mode](https://developers.openai.com/codex/speed/) can use more of your allowance. Change the model, reasoning level or speed in Settings. These choices only affect MeetCortex.
+- MeetCortex uses [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) with an output schema, ephemeral sessions, a read-only sandbox and a separate working directory. It ignores user configuration and disables shell tools, web search, apps, plugins and subagents. The CLI still uses your saved authentication.
+- The app saves plaintext transcripts, context, personal notes, tasks and generated Markdown in `meeting-sessions/`. Preferences are in `settings.json`. Both are ignored by Git. Deleting a meeting removes that local folder. Old transcript segments and Claude responses are still readable. Old system prompt files are ignored.
+- Check names, assignments, dates and suggested replies before using them. A source excerpt appears only if it matches the transcript text. A match does not establish that the generated interpretation is correct.
+
+## Local setup
+
+Use macOS 14.4 or newer, Xcode Command Line Tools with a recent SDK, Node 24, npm, Homebrew, and a current Codex CLI. The development build was tested with Codex CLI 0.179.0.
+
+```sh
 brew install whisper-cpp
-brew install blackhole-2ch
-npm install -g @anthropic-ai/claude-code
-claude login
-```
-
-If you install BlackHole, reboot macOS before testing audio capture.
-
-### 2. Install app dependencies
-
-From the repository root:
-
-```bash
-npm install
-```
-
-### 3. Download a Whisper model
-
-This repository does not commit model binaries. Download the default model expected by the app:
-
-```bash
+npm install -g @openai/codex
+codex login
+npm ci
 mkdir -p whisper-models
-curl -L -o whisper-models/ggml-base.bin \
-  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+curl -fL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o whisper-models/ggml-base.bin
+npm run package
+open release/MeetCortex-darwin-*/MeetCortex.app
 ```
 
-### 4. Optional: create a local prompt override
+The locally signed app stores the absolute checkout path so the CLI and app share models, preferences and history. You can copy the app to your Applications folder. Keep the checkout in place and rebuild after moving it. This build is for your own Mac. It is not notarized for distribution.
 
-If you want a default prompt for Claude, create a local `system_prompt.txt` from the example:
+For development, `npm start` compiles the helper and opens Electron. For reliable macOS permission prompts, use the packaged app. Check **System Settings → Privacy & Security** for microphone and system audio access. If the Mac audio track fails, try microphone-only mode. No virtual audio driver is required.
 
-```bash
-cp system_prompt.example.txt system_prompt.txt
-```
+## CLI
 
-That file is gitignored on purpose.
+Run `npm run native` once first. Use one recorder at a time. The CLI records until Ctrl+C. Run `ask` explicitly to request notes.
 
-## Naming
-
-The project is published as `MeetCortex`.
-The npm package name is `meetcortex`.
-The CLI entrypoint in this repository is `./meetcortex.sh`.
-
-## Run
-
-### GUI
-
-```bash
-npm start
-```
-
-### CLI
-
-```bash
-./meetcortex.sh start
-./meetcortex.sh rec
+```sh
+./meetcortex.sh start "Focus on the release timeline"
+MEET_SOURCE=mic LANGUAGE=en ./meetcortex.sh rec
 ./meetcortex.sh ask
 ./meetcortex.sh status
 ./meetcortex.sh log
 ```
 
-## Configuration
+`MEET_SOURCE` accepts `mic`, `system` or `both`. `LANGUAGE` accepts a Whisper language code or `auto`. The app and CLI read the same settings. The command-line process may require separate audio permissions.
 
-### GUI settings
+## Tests
 
-The Electron app stores local capture preferences in `settings.json`. If the file does not exist, the app falls back to:
-
-```json
-{
-  "captureId": "0",
-  "language": "es"
-}
-```
-
-Use the app settings screen to update those values. `settings.json` stays local and is not meant to be committed.
-
-### CLI environment variables
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `CAPTURE_ID` | `0` | Audio input device ID for `whisper-stream` |
-| `LANGUAGE` | `es` | Whisper transcription language |
-| `MEET_CLAUDE_MODEL` | `sonnet` | Claude model passed to the CLI |
-| `MEET_CLAUDE_EFFORT` | `low` | Claude reasoning effort |
-| `MEET_CLAUDE_BARE` | `1` | Use Claude CLI `--bare` mode when nonzero |
-| `MEET_CLAUDE_DISABLE_TOOLS` | `1` | Pass `--tools ''` when nonzero |
-| `MEET_CLAUDE_RESPONSE_HINT` | built-in prompt | Custom instruction appended to Claude requests |
-
-Example:
-
-```bash
-LANGUAGE=en CAPTURE_ID=3 ./meetcortex.sh rec
-```
-
-## Session Storage and Privacy
-
-The app writes runtime data under `meeting-sessions/`, including:
-
-- transcript segments
-- Claude responses
-- the rolling `full_log.md`
-- the local Claude conversation ID used for session continuity
-
-None of that data should be committed. The provided `.gitignore` excludes:
-
-- `meeting-sessions/`
-- `settings.json`
-- `system_prompt.txt`
-- `whisper-models/*.bin`
-- `node_modules/`
-
-If you plan to publish the repo, verify with:
-
-```bash
-git status --ignored
-```
-
-## Audio Capture Notes
-
-By default, `whisper-stream` records from an input device. To capture remote participants from Google Meet, Zoom, or other call software, route system audio through BlackHole.
-
-### 1. Create a Multi-Output Device
-
-1. Open **Audio MIDI Setup**.
-2. Create a new **Multi-Output Device**.
-3. Enable your speakers or headphones and `BlackHole 2ch`.
-4. Keep your speakers or headphones as the primary output device.
-
-### 2. Optional: create an Aggregate Device
-
-Do this only if you also want your microphone transcribed alongside call audio.
-
-1. Create a new **Aggregate Device**.
-2. Enable your microphone and `BlackHole 2ch`.
-3. Set the clock source to your microphone.
-
-### 3. Find the audio device ID
-
-```bash
-whisper-stream --list-audio-devices 2>&1
-```
-
-Then set the matching device ID in the GUI settings or via `CAPTURE_ID` for CLI usage.
-
-## Development Notes
-
-- `main.js` boots the Electron app and IPC handlers.
-- `lib/whisper.js` wraps `whisper-stream`.
-- `lib/claude.js` streams Claude CLI output and persists responses into the current session.
-- `lib/sessions.js` manages session directories and prompt loading.
-- `meetcortex.sh` provides the shell-based workflow using the same session format as the GUI.
-
-## Troubleshooting
-
-### `whisper-stream` not found
-
-Confirm Homebrew installed `whisper-cpp` and that the binary is available in your shell:
-
-```bash
-which whisper-stream
-```
-
-### `claude` not found or not authenticated
-
-Check the CLI is installed and logged in:
-
-```bash
-which claude
-claude doctor
-```
-
-### No audio is captured
-
-- Confirm macOS microphone permissions for the terminal or Electron app.
-- Re-check the device ID with `whisper-stream --list-audio-devices`.
-- If you use BlackHole, confirm macOS sound output is routed through the multi-output device you created.
+- `npm test` runs offline checks for detection, audio buffering, session isolation, compatibility, notes and settings.
+- `npm run smoke` uses macOS speech synthesis, the native audio converter, local Whisper, Electron and a real Codex request. It simulates a Zoom call and exercises the floating control, pause, resume, notes and deletion. It uses synthetic data and consumes Codex usage. It writes UI previews to `out/`. It does not test microphone permissions or real call audio.

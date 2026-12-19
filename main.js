@@ -1,195 +1,467 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
-const os = require('os');
-const path = require('path');
-const fs = require('fs');
-const { execSync } = require('child_process');
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  screen,
+  Menu,
+  Tray,
+  nativeImage,
+  systemPreferences,
+  powerMonitor,
+  clipboard,
+} = require('electron')
+const { spawn } = require('node:child_process')
+const path = require('node:path')
+const os = require('node:os')
+const fs = require('node:fs')
+const readline = require('node:readline')
+if (app.isPackaged) process.env.MEETCORTEX_HOME = require('./local.json').home
+const store = require('./lib/sessions')
+const audio = require('./lib/whisper')
+const { analyze } = require('./lib/codex')
+const { detector } = require('./lib/detection')
 
-// Fix PATH for GUI apps on macOS because they inherit a minimal PATH.
-// Get the full PATH from the user's shell
-try {
-  const shellPath = execSync('/bin/zsh -ilc "echo $PATH"', { encoding: 'utf8', timeout: 5000 }).trim();
-  if (shellPath) process.env.PATH = shellPath;
-} catch {
-  // Fallback: manually add common paths
-  const homeDir = os.homedir();
-  const extraPaths = [
-    path.join(homeDir, '.local', 'bin'),
-    path.join(homeDir, 'bin'),
-    '/opt/homebrew/bin',
-    '/opt/homebrew/sbin',
-    '/usr/local/bin',
-  ];
-  process.env.PATH = extraPaths.join(':') + ':' + (process.env.PATH || '');
+const nvm = path.join(os.homedir(), '.nvm/versions/node')
+const bins = fs.existsSync(nvm)
+  ? fs
+      .readdirSync(nvm)
+      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+      .map((v) => path.join(nvm, v, 'bin'))
+      .filter((bin) => fs.existsSync(path.join(bin, 'codex')))
+  : []
+process.env.PATH = [
+  process.env.PATH,
+  ...bins,
+  '/opt/homebrew/bin',
+  '/usr/local/bin',
+  path.join(os.homedir(), '.local/bin'),
+].join(':')
+
+let main,
+  bubble,
+  tray,
+  monitor,
+  quitting = false,
+  quitAfter = false
+let mode = 'idle',
+  active = null,
+  selected = null,
+  call = '',
+  offer = '',
+  linked = false
+let previewTimer,
+  noticeTimer,
+  notice = ''
+let status = '',
+  monitorError = '',
+  started = 0,
+  elapsed = 0,
+  stopAudio,
+  pauseRequested = false
+let draft = { title: '', context: '', personal: '' }
+const jobs = new Map()
+const errors = new Map()
+const prefs = () => ({
+  ...store.settings(),
+  packaged: app.isPackaged,
+  login: app.isPackaged && app.getLoginItemSettings().openAtLogin,
+})
+const state = () => ({
+  mode,
+  active,
+  selected,
+  call,
+  offer,
+  status,
+  monitorError,
+  elapsed,
+  started,
+  draft,
+  settings: prefs(),
+  items: store.list(),
+  meeting: selected ? store.load(selected) : null,
+  thinking: jobs.has(selected),
+  error: errors.get(selected) || '',
+})
+function send(win, event, value) {
+  if (win && !win.isDestroyed()) win.webContents.send(event, value)
 }
-
-const sessions = require('./lib/sessions');
-const whisper = require('./lib/whisper');
-const claude = require('./lib/claude');
-
-let mainWindow;
-let currentSessionId = null;
-let currentSegmentFile = null;
-
-// Settings file for capture device, language, etc.
-const SETTINGS_FILE = path.join(__dirname, 'settings.json');
-
-function getSettings() {
-  try {
-    return JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
-  } catch {
-    return { captureId: '0', language: 'es' };
+function show() {
+  main.show()
+  main.focus()
+}
+function run(action) {
+  return Promise.resolve()
+    .then(action)
+    .catch((e) => {
+      status = e.message
+      show()
+      refresh()
+    })
+}
+function notify(text) {
+  notice = text
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => {
+    notice = ''
+    refresh()
+  }, 14000)
+}
+function miniState() {
+  return {
+    mode,
+    started,
+    elapsed,
+    offer,
+    notice: active || offer ? '' : notice,
+    source: store.settings().source,
   }
 }
-
-function saveSettings(settings) {
-  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2));
+function refresh() {
+  send(main, 'state', state())
+  send(bubble, 'state', miniState())
+  if ((active || offer || notice) && !bubble.isVisible()) bubble.showInactive()
+  if (!active && !offer && !notice) bubble.hide()
+  const paused = mode === 'paused'
+  tray.setTitle(active ? (paused ? ' Ⅱ' : ' ●') : '')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Open MeetCortex', click: show },
+      {
+        label: offer ? 'Transcribe ' + offer : 'Start meeting',
+        enabled: !active,
+        click: () => run(() => start()),
+      },
+      {
+        label: paused ? 'Resume' : 'Pause',
+        enabled: paused || mode === 'recording',
+        click: () => run(togglePause),
+      },
+      { label: 'Finish meeting', enabled: Boolean(active) && mode !== 'finishing', click: finish },
+      { type: 'separator' },
+      { label: 'Quit MeetCortex', click: () => app.quit() },
+    ]),
+  )
 }
 
-function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 800,
-    minHeight: 600,
-    title: 'MeetCortex',
-    titleBarStyle: 'hiddenInset',
+async function generate(id, live) {
+  if (!id) throw Error('Select a meeting first.')
+  notice = ''
+  const previous = jobs.get(id)
+  if (previous) {
+    if (live) return
+    previous.abort()
+  }
+  const controller = new AbortController()
+  jobs.set(id, controller)
+  errors.delete(id)
+  refresh()
+  try {
+    const input = store.noteInput(store.load(id), live)
+    const notes = await analyze(input, store.settings(), controller.signal)
+    if (!controller.signal.aborted) store.saveNotes(id, notes, live)
+  } catch (e) {
+    if (!controller.signal.aborted) errors.set(id, e.message)
+  } finally {
+    if (jobs.get(id) === controller) jobs.delete(id)
+    if (!live && !controller.signal.aborted && selected === id && !active && !main.isFocused()) {
+      notify(errors.has(id) ? 'Notes need attention' : 'Notes ready')
+    }
+    refresh()
+  }
+}
+function finishSession(reason) {
+  const id = active
+  if (!id) return
+  clearInterval(previewTimer)
+  store.update(id, { duration: elapsed })
+  active = null
+  mode = 'idle'
+  linked = false
+  status = reason || ''
+  const meeting = store.load(id)
+  const hasText = meeting.segments.length > 0
+  if (!hasText && !meeting.notes && !meeting.personal && !meeting.duration && reason) {
+    draft = { title: meeting.title, context: meeting.context, personal: '' }
+    selected = null
+    store.remove(id)
+  }
+  if (!reason && !hasText) status = 'No speech detected. Check your input and language.'
+  if (quitAfter) {
+    app.quit()
+    return
+  }
+  if (hasText && store.settings().autoNotes) generate(id, false)
+  if (reason || !hasText) show()
+  refresh()
+}
+async function start(resume = false) {
+  if (resume ? mode !== 'paused' : mode !== 'idle') return
+  const options = store.settings()
+  if (!resume) {
+    active = selected = store.create(draft)
+    draft = { title: '', context: '', personal: '' }
+    elapsed = 0
+    const sessionId = active
+    previewTimer = setInterval(() => {
+      if (mode !== 'recording' || !store.settings().previews || jobs.has(sessionId)) return
+      const { count, notesAt } = store.load(sessionId)
+      if (count && count !== notesAt) generate(sessionId, true)
+    }, 300000)
+    linked = Boolean(call)
+  }
+  offer = status = notice = ''
+  pauseRequested = false
+  mode = 'starting'
+  refresh()
+  const id = active
+  try {
+    if (options.source !== 'system') {
+      const allowed = await systemPreferences.askForMediaAccess('microphone')
+      if (id !== active || mode !== 'starting') return
+      if (!allowed)
+        throw Error('Allow microphone access in System Settings → Privacy & Security, then retry.')
+    }
+    stopAudio = audio.capture(options, {
+      onReady() {
+        mode = 'recording'
+        started = Date.now()
+        refresh()
+      },
+      onText(text, source, timestamp) {
+        const offset = Math.max(0, elapsed + timestamp - started)
+        store.append(id, text, source, offset)
+        refresh()
+      },
+      onLevel(level) {
+        send(main, 'level', level)
+        send(bubble, 'level', level)
+      },
+      onEnd(reason) {
+        stopAudio = null
+        if (started) elapsed += Date.now() - started
+        started = 0
+        if (pauseRequested && !reason) {
+          store.update(id, { duration: elapsed })
+          mode = 'paused'
+          refresh()
+        } else finishSession(reason)
+      },
+    })
+  } catch (e) {
+    finishSession(e.message)
+  }
+}
+function togglePause() {
+  if (mode === 'paused') return start(true)
+  if (mode !== 'recording') return
+  pauseRequested = true
+  mode = 'pausing'
+  stopAudio()
+  refresh()
+}
+function finish() {
+  if (!active) return
+  pauseRequested = false
+  mode = 'finishing'
+  if (stopAudio) {
+    stopAudio()
+    refresh()
+  } else finishSession()
+}
+
+function updateMonitor() {
+  monitor?.kill()
+  monitor = null
+  monitorError = call = offer = ''
+  linked = false
+  if (store.settings().detection === 'off') return
+  const child = (monitor = spawn(audio.helper, ['watch'], { stdio: ['ignore', 'pipe', 'ignore'] }))
+  const check = detector((name) => {
+    call = name
+    if (!name) {
+      offer = ''
+      if (linked && store.settings().autoFinish) finish()
+      linked = false
+    } else if (active) linked = true
+    else if (store.settings().detection === 'auto') run(() => start())
+    else offer = name
+    refresh()
+  })
+  const unavailable = () => {
+    if (monitor !== child) return
+    monitorError = 'Call detection is unavailable. You can still start manually.'
+    refresh()
+  }
+  child.on('error', unavailable)
+  child.on('close', unavailable)
+  readline.createInterface({ input: child.stdout }).on('line', (line) => {
+    if (monitor !== child) return
+    if (line.startsWith('apps ')) check(line.slice(5).split(','))
+    else unavailable()
+  })
+}
+
+function setupIPC() {
+  ipcMain.handle('action', async (event, name, data) => {
+    const fromBubble = event.sender === bubble.webContents
+    if (fromBubble && name === 'state') return miniState()
+    if (event.sender !== main.webContents && !fromBubble) return
+    switch (name) {
+      case 'open':
+        notice = ''
+        show()
+        refresh()
+        return
+      case 'dismiss':
+        offer = notice = ''
+        refresh()
+        return
+      case 'start':
+        return start()
+      case 'pause':
+        return togglePause()
+      case 'finish':
+        return finish()
+    }
+    if (fromBubble) return
+    switch (name) {
+      case 'state':
+        return state()
+      case 'select':
+        if (active) throw Error('Finish the current meeting first.')
+        if (data) store.folder(data)
+        notice = ''
+        selected = data
+        status = ''
+        break
+      case 'edit':
+        if (data.id) {
+          store.edit(data.id, data.fields)
+        } else {
+          for (const key of Object.keys(draft)) {
+            if (typeof data.fields[key] === 'string') draft[key] = data.fields[key].slice(0, 20000)
+          }
+        }
+        return
+      case 'delete':
+        if (active === selected || jobs.has(selected)) throw Error('Wait for this meeting to finish.')
+        notice = ''
+        store.remove(selected)
+        errors.delete(selected)
+        selected = null
+        status = ''
+        break
+      case 'notes':
+        return generate(selected, Boolean(active))
+      case 'cancel':
+        jobs.get(selected)?.abort()
+        return
+      case 'copy':
+        clipboard.writeText(
+          data === 'notes'
+            ? store.markdown(store.load(selected).notes, store.load(selected).done)
+            : String(data.text),
+        )
+        return
+      case 'settings': {
+        const old = prefs()
+        store.saveSettings(data)
+        if (app.isPackaged && old.login !== data.login)
+          app.setLoginItemSettings({ openAtLogin: Boolean(data.login), openAsHidden: true })
+        if (old.detection !== data.detection) updateMonitor()
+        break
+      }
+      case 'clear':
+        status = ''
+        break
+      default:
+        throw Error('Unknown command.')
+    }
+    refresh()
+  })
+}
+
+function windowFor(file, options) {
+  const win = new BrowserWindow({
+    ...options,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
+      sandbox: true,
       nodeIntegration: false,
     },
-  });
-
-  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.loadFile(path.join(__dirname, 'renderer', file + '.html'))
+  return win
+}
+function boot() {
+  main = windowFor('index', {
+    width: 1110,
+    height: 760,
+    minWidth: 850,
+    minHeight: 610,
+    titleBarStyle: 'hiddenInset',
+    backgroundColor: '#fdfdfb',
+  })
+  const area = screen.getPrimaryDisplay().workArea
+  bubble = windowFor('bubble', {
+    width: 336,
+    height: 76,
+    x: area.x + area.width - 355,
+    y: area.y + 14,
+    alwaysOnTop: true,
+    resizable: false,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    skipTaskbar: true,
+    minimizable: false,
+    fullscreenable: false,
+  })
+  bubble.setAlwaysOnTop(true, 'floating')
+  bubble.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  bubble.setContentProtection(true)
+  bubble.on('close', (e) => {
+    if (!quitting) e.preventDefault()
+  })
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'renderer/tray.png'))
+  icon.setTemplateImage(true)
+  tray = new Tray(icon.resize({ width: 18, height: 18 }))
+  tray.setToolTip('MeetCortex')
+  setupIPC()
+  main.on('close', (e) => {
+    if (!quitting) {
+      e.preventDefault()
+      main.hide()
+    }
+  })
+  main.once('ready-to-show', () => {
+    if (!app.isPackaged || !app.getLoginItemSettings().wasOpenedAtLogin) show()
+  })
+  app.on('activate', show)
+  app.on('second-instance', show)
+  powerMonitor.on('suspend', finish)
+  updateMonitor()
+  refresh()
 }
 
-app.whenReady().then(createWindow);
-app.on('window-all-closed', () => app.quit());
-
-// --- IPC Handlers ---
-
-// Sessions
-ipcMain.handle('sessions:list', () => sessions.listSessions());
-ipcMain.handle('sessions:create', () => {
-  const id = sessions.createSession();
-  currentSessionId = id;
-  return id;
-});
-ipcMain.handle('sessions:load', (_, id) => {
-  currentSessionId = id;
-  sessions.setCurrentSession(id);
-  return sessions.loadSession(id);
-});
-ipcMain.handle('sessions:delete', (_, id) => {
-  sessions.deleteSession(id);
-  if (currentSessionId === id) currentSessionId = null;
-});
-
-// System prompt
-ipcMain.handle('prompt:get', (_, sessionId) => sessions.getSystemPrompt(sessionId));
-ipcMain.handle('prompt:save', (_, sessionId, text) => sessions.saveSystemPrompt(sessionId, text));
-
-// Settings
-ipcMain.handle('settings:get', () => getSettings());
-ipcMain.handle('settings:save', (_, settings) => saveSettings(settings));
-
-// Whisper recording
-ipcMain.handle('whisper:start', async () => {
-  if (!currentSessionId) throw new Error('No active session');
-
-  const sessionDir = sessions.getSessionDir(currentSessionId);
-  const segNum = sessions.incrementSegmentCounter(sessionDir);
-  currentSegmentFile = path.join(sessionDir, `segment_${segNum}.txt`);
-
-  const settings = getSettings();
-
-  await whisper.start(currentSegmentFile, {
-    captureId: settings.captureId,
-    language: settings.language,
-  });
-
-  // Start file watcher to send live updates
-  whisper.watchFile(currentSegmentFile, (content) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('whisper:transcript-update', content);
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('before-quit', (e) => {
+    if (active) {
+      e.preventDefault()
+      quitAfter = true
+      finish()
+      return
     }
-  });
-
-  return { segmentNumber: segNum };
-});
-
-ipcMain.handle('whisper:stop', async () => {
-  await whisper.stop();
-
-  if (!currentSegmentFile) return { text: '', wordCount: 0 };
-
-  const cleaned = whisper.cleanTranscript(currentSegmentFile);
-  const wordCount = cleaned ? cleaned.split(/\s+/).length : 0;
-
-  // Append to full_log.md
-  if (cleaned) {
-    const sessionDir = sessions.getSessionDir(currentSessionId);
-    const segNum = sessions.readSegmentCounter(sessionDir);
-    const now = new Date();
-    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-    const logEntry = `## Segment #${segNum} - ${time}\n\n${cleaned}\n\n`;
-    fs.appendFileSync(path.join(sessionDir, 'full_log.md'), logEntry);
-  }
-
-  const result = { text: cleaned, wordCount };
-
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('whisper:stopped', result);
-  }
-
-  currentSegmentFile = null;
-  return result;
-});
-
-// Claude
-ipcMain.handle('claude:ask', async () => {
-  if (!currentSessionId) throw new Error('No active session');
-
-  const sessionDir = sessions.getSessionDir(currentSessionId);
-  const segNum = sessions.readSegmentCounter(sessionDir);
-
-  const segFile = path.join(sessionDir, `segment_${segNum}.txt`);
-  const segText = fs.existsSync(segFile) ? fs.readFileSync(segFile, 'utf8').trim() : '';
-  const fullLog = fs.readFileSync(path.join(sessionDir, 'full_log.md'), 'utf8');
-
-  const systemPrompt = sessions.getSystemPrompt(currentSessionId);
-
-  const sessionIdFile = path.join(sessionDir, 'claude_session_id');
-  let claudeSessionId = null;
-  if (fs.existsSync(sessionIdFile)) {
-    claudeSessionId = fs.readFileSync(sessionIdFile, 'utf8').trim();
-  }
-
-  return new Promise((resolve, reject) => {
-    claude.askStreaming({
-      sessionDir,
-      segmentNumber: segNum,
-      segmentText: segText,
-      fullLog,
-      systemPrompt,
-      claudeSessionId,
-      onChunk: (text) => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('claude:chunk', text);
-        }
-      },
-      onDone: (data) => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('claude:done', data);
-        }
-        resolve(data);
-      },
-      onError: (err) => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('claude:error', err.message);
-        }
-        reject(err);
-      },
-    });
-  });
-});
+    quitting = true
+    monitor?.kill()
+    monitor = null
+    for (const job of jobs.values()) job.abort()
+  })
+  app.whenReady().then(boot)
+}

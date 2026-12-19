@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "summary", "decisions", "actions", "questions", "followUp"],
+  "properties": {
+    "title": {"type": "string"},
+    "summary": {"type": "string"},
+    "decisions": {"type": "array", "items": {"type": "string"}},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["task", "owner", "due", "quote"],
+        "properties": {
+          "task": {"type": "string"}, "owner": {"type": "string"},
+          "due": {"type": "string"}, "quote": {"type": "string"}
+        }
+      }
+    },
+    "questions": {"type": "array", "items": {"type": "string"}},
+    "followUp": {"type": "string"}
+  }
+}

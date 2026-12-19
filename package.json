@@ -5,9 +5,14 @@
   "description": "Live AI support for sharper meetings.",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "npm run native && electron .",
+    "native": "mkdir -p out && swiftc -O -target $(uname -m)-apple-macosx14.4 native/Audio.swift -o out/meeting-audio",
+    "test": "node --test",
+    "package": "npm run native && node scripts/package.mjs",
+    "smoke": "npm run native && electron scripts/smoke.cjs"
   },
   "devDependencies": {
-    "electron": "^33.0.0"
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
   }
 }
