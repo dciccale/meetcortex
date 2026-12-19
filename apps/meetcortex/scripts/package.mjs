@@ -12,7 +12,16 @@ execFileSync('iconutil', ['-c', 'icns', 'out/MeetCortex.iconset'])
 const dir = 'out/bundle'
 rmSync(dir, { recursive: true, force: true })
 mkdirSync(dir)
-for (const name of ['main.js', 'preload.js', 'lib', 'renderer', 'package.json', 'out/meeting-audio']) {
+for (const name of [
+  'main.js',
+  'preload.js',
+  'lib',
+  'renderer',
+  'package.json',
+  'out/meeting-audio',
+  'out/ui.js',
+  'out/ui.css',
+]) {
   cpSync(name, path.join(dir, name), { recursive: true })
 }
 // This is a private local build. Keep sessions, preferences and models outside the app.

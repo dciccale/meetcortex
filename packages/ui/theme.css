@@ -1,0 +1,43 @@
+:root {
+  --wa-font-family-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --wa-color-brand-fill-loud: #15654f;
+  --wa-color-brand-fill-normal: #d7eee3;
+  --wa-color-brand-fill-quiet: #e6f2eb;
+  --wa-color-brand-on-quiet: #124e3e;
+  --wa-color-brand-border-loud: #15654f;
+  --wa-form-control-border-radius: 9px;
+  --wa-form-control-border-color: #d5ded6;
+  --wa-form-control-border-color-hover: #82a895;
+  --wa-color-focus: #258664;
+  --wa-focus-ring-width: 2px;
+}
+wa-button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+wa-button::part(button) {
+  background: transparent;
+  border: none;
+  padding: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  border-radius: inherit;
+  box-shadow: none;
+}
+wa-button::part(label) {
+  display: flex;
+  align-items: center;
+  gap: var(--button-gap, 8px);
+  font: inherit;
+}
+wa-button:focus-visible {
+  outline: 2px solid #45a27d;
+  outline-offset: 2px;
+}
+wa-checkbox::part(control) {
+  border-radius: 5px;
+}

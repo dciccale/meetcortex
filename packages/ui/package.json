@@ -1,0 +1,14 @@
+{
+  "name": "@meetcortex/ui",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./forms": "./forms.js"
+  },
+  "dependencies": {
+    "@awesome.me/webawesome": "^3.16.0"
+  }
+}

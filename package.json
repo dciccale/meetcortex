@@ -4,7 +4,8 @@
   "license": "MIT",
   "repository": "github:dciccale/meetcortex",
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "engines": {
     "node": ">=24"
