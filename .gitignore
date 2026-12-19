@@ -5,7 +5,10 @@ node_modules/
 meeting-sessions/
 settings.json
 system_prompt.txt
-whisper-models/*.bin
+whisper-models/
+local.json
+*.aiff
+*.wav
 
 # Logs
 *.log
@@ -16,6 +19,7 @@ pnpm-debug.log*
 
 # Build output
 dist/
+.vite/
 out/
 release/
 coverage/

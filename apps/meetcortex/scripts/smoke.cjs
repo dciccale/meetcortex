@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '../out')
 const home = fs.mkdtempSync(path.join(root, 'smoke-'))
 process.env.MEETCORTEX_HOME = home
 app.setPath('userData', home)
-fs.symlinkSync(path.resolve(__dirname, '../whisper-models'), path.join(home, 'whisper-models'))
+fs.symlinkSync(path.resolve(__dirname, '../../../whisper-models'), path.join(home, 'whisper-models'))
 const store = require('../lib/sessions')
 store.saveSettings({ ...store.settings(), language: 'en', source: 'system' })
 const aiff = path.join(home, 'sample.aiff')

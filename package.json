@@ -1,18 +1,17 @@
 {
-  "name": "meetcortex",
-  "version": "1.0.0",
-  "productName": "MeetCortex",
-  "description": "Live AI support for sharper meetings.",
-  "main": "main.js",
+  "name": "meetcortex-workspace",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:dciccale/meetcortex",
+  "workspaces": ["apps/*"],
+  "engines": { "node": ">=24" },
   "scripts": {
-    "start": "npm run native && electron .",
-    "native": "mkdir -p out && swiftc -O -target $(uname -m)-apple-macosx14.4 native/Audio.swift -o out/meeting-audio",
-    "test": "node --test",
-    "package": "npm run native && node scripts/package.mjs",
-    "smoke": "npm run native && electron scripts/smoke.cjs"
-  },
-  "devDependencies": {
-    "@electron/packager": "^20.3.1",
-    "electron": "^45.8.2"
+    "start": "npm start -w apps/meetcortex",
+    "dev": "npm start",
+    "native": "npm run native -w apps/meetcortex",
+    "cli": "npm run cli -w apps/meetcortex --",
+    "test": "npm test --workspaces --if-present",
+    "smoke": "npm run smoke -w apps/meetcortex",
+    "package": "npm run package -w apps/meetcortex"
   }
 }

@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 
-const ROOT = process.env.MEETCORTEX_HOME || path.resolve(__dirname, '..')
+const ROOT = process.env.MEETCORTEX_HOME || path.resolve(__dirname, '../../..')
 const dir = path.join(ROOT, 'meeting-sessions')
 const settingsFile = path.join(ROOT, 'settings.json')
 const idPattern = /^session_\d{8}_\d{6}(?:_[a-f0-9]+)?$/
