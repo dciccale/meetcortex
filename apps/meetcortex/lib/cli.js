@@ -11,7 +11,7 @@ async function main() {
     return
   }
   if (!['rec', 'ask', 'status', 'log'].includes(command)) {
-    console.log('Usage: ./meetcortex.sh start [context] | rec | ask | status | log')
+    console.log('Usage: npm run cli -- start [context] | rec | ask | status | log')
     return
   }
   const id = store.current()

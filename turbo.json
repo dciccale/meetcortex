@@ -1,0 +1,12 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "dev": { "cache": false, "persistent": true },
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "meetcortex#build": { "cache": false },
+    "test": { "outputs": [] },
+    "smoke": { "cache": false },
+    "native": { "cache": false },
+    "preview": { "cache": false, "persistent": true, "dependsOn": ["build"] }
+  }
+}

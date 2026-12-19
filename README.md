@@ -29,14 +29,21 @@ See the [app guide](apps/meetcortex/README.md) for call detection, privacy, trou
 
 ## Development
 
-This repository uses npm workspaces. Install dependencies once at the root with `npm ci`.
+Turborepo runs tasks across two npm workspaces. Install dependencies once at the root with `npm ci`. The app and [marketing site](apps/web/) share a lockfile.
 
 | Command | Purpose |
 | --- | --- |
+| `npm run dev` | Start the macOS app and the site together |
+| `npm run web` | Start only the Vite website |
+| `npm run build:web` | Build the static site in `apps/web/dist/` |
+| `npm run preview` | Preview the production site locally |
+| `npm run build` | Build both workspaces on macOS |
 | `npm start` | Compile the Swift helper and open the [Electron app](apps/meetcortex/) |
 | `npm test` | Run offline tests |
 | `npm run smoke` | Run a simulated meeting using synthetic speech and a real Codex request |
 | `npm run package` | Build and locally sign the macOS app |
+
+Turbo caches the static site and offline tests. The native helper, app packaging, development servers and smoke test run without caching. Use `npm run cli -- help` for terminal commands.
 
 ## License
 

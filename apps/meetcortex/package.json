@@ -10,7 +10,9 @@
     "test": "node --test",
     "package": "npm run native && node scripts/package.mjs",
     "smoke": "npm run native && electron scripts/smoke.cjs",
-    "cli": "node lib/cli.js"
+    "cli": "node lib/cli.js",
+    "dev": "npm start",
+    "build": "npm run package"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

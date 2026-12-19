@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MeetCortex — Meeting notes for Mac</title>
+    <meta
+      name="description"
+      content="Transcribe meetings locally with Whisper on your Mac. Use Codex for decisions, action items and a follow-up draft. Open source under MIT."
+    />
+    <meta name="theme-color" content="#f9f8ef" />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="apple" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M17 1c.1 2.5-2 5-4.6 5C12.2 3.6 14.4 1.2 17 1ZM21.4 8.7c-3.3 2-3.1 6.7.7 8.1-1 2.6-3 6.2-5.3 6.2-1.6 0-2.2-1-4.1-1s-2.6 1-4 1C6 23 2 16.8 2 11.8 2 8.1 4.5 6 7.4 6c1.9 0 3.2 1.1 4.6 1.1S15.1 6 17 6c1.6 0 3.3.8 4.4 2.7Z"
+        />
+      </symbol>
+      <symbol id="git" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .7A11.55 11.55 0 0 0 8.35 23.2c.58.1.8-.25.8-.56v-2.17c-3.24.71-3.92-1.38-3.92-1.38-.53-1.36-1.3-1.72-1.3-1.72-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.21 1.79 1.21 1.04 1.78 2.72 1.27 3.39.97.1-.75.4-1.27.74-1.56-2.59-.29-5.3-1.29-5.3-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.49.12-3.09 0 0 .99-.32 3.2 1.18a11.2 11.2 0 0 1 5.86 0c2.21-1.5 3.2-1.18 3.2-1.18.64 1.6.24 2.79.12 3.09.74.81 1.19 1.84 1.19 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.21c0 .31.21.67.81.56A11.55 11.55 0 0 0 12 .7Z"
+        />
+      </symbol>
+    </svg>
+    <main>
+      <div class="hero" id="top">
+        <canvas aria-hidden="true" id="landscape"></canvas>
+        <header class="wrap">
+          <a class="brand" href="#top"><img src="./mark.svg" alt="" width="39" height="39" />MeetCortex</a>
+          <nav><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a></nav>
+          <a class="github" href="https://github.com/dciccale/meetcortex"
+            ><svg><use href="#git" /></svg>GitHub<svg><use href="#external" /></svg
+          ></a>
+        </header>
+        <div class="wrap intro">
+          <div class="lead">
+            <div class="kicker"><span></span> Open source for macOS</div>
+            <h1>Stay in the<br /><em>conversation.</em></h1>
+            <p>
+              MeetCortex transcribes calls on your Mac. Use Codex to capture decisions, track next steps and
+              draft a follow-up.
+            </p>
+            <div class="actions">
+              <button class="primary" data-install>
+                <svg><use href="#apple" /></svg>Get started on Mac
+              </button>
+              <a href="#how"
+                >How it works <svg><use href="#arrow" /></svg
+              ></a>
+            </div>
+            <small>macOS 14.4+ &nbsp; · &nbsp; Build from source &nbsp; · &nbsp; MIT license</small>
+          </div>
+          <section class="demo" aria-label="Interactive example meeting">
+            <div class="window">
+              <div class="chrome"><span></span><span></span><span></span><b>MeetCortex</b></div>
+              <div class="paper">
+                <small>Wednesday, 14 October &nbsp; · &nbsp; 10:30 AM</small>
+                <h2>Design weekly</h2>
+                <div class="switch" aria-label="Preview panels" role="group">
+                  <button aria-pressed="true" data-view="notes">Notes</button>
+                  <button aria-pressed="false" data-view="transcript">Transcript</button>
+                  <button aria-pressed="false" data-view="context">Context</button>
+                </div>
+                <div id="notes">
+                  <h3>Decisions</h3>
+                  <p>
+                    Launch the new onboarding flow on Monday. Keep the welcome screen short and move the tour
+                    to Settings.
+                  </p>
+                  <h3>Next steps</h3>
+                  <label
+                    ><input type="checkbox" checked /><span class="task">Update welcome copy</span>
+                    <span>Mia</span></label
+                  >
+                  <label
+                    ><input type="checkbox" /><span class="task">Share final screens</span>
+                    <span>Leo</span></label
+                  >
+                </div>
+                <div id="transcript" hidden>
+                  <p>
+                    <b>Mic · 08:14</b> Let’s launch the new onboarding flow on Monday. Mia, can you shorten
+                    the welcome copy?
+                  </p>
+                  <p>
+                    <b>Mac · 08:21</b> Done. We agreed to move the tour to Settings. Leo will share the final
+                    screens.
+                  </p>
+                </div>
+                <div id="context" hidden>
+                  <h3>Meeting context</h3>
+                  <p>
+                    We’re reviewing the onboarding changes. Listen for the launch date, what belongs on the
+                    first screen and who owns the final handoff.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="bubble">
+              <div class="bars" aria-hidden="true"></div>
+              <div><strong id="status">Transcribing</strong><small id="timer">08:26</small></div>
+              <button id="pause" aria-label="Pause demo">
+                <svg viewBox="0 0 24 24"><path d="M8 6v12m8-12v12" /></svg>
+              </button>
+              <button id="stop" aria-label="Finish demo">
+                <svg viewBox="0 0 24 24">
+                  <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+                </svg>
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <section class="wrap section" id="how">
+        <div class="kicker">How it works</div>
+        <h2>From the first hello to the <em>follow-up.</em></h2>
+        <div class="steps">
+          <div>
+            <span>01</span>
+            <h3>Set the context</h3>
+            <p>Start with a blank page or add a few names, an agenda and the questions you want answered.</p>
+          </div>
+          <div>
+            <span>02</span>
+            <h3>Listen in the moment</h3>
+            <p>
+              When your call app uses the microphone, a small bubble offers to transcribe. Pause, resume or
+              jot down an idea without leaving the call.
+            </p>
+          </div>
+          <div>
+            <span>03</span>
+            <h3>Check the details</h3>
+            <p>
+              Review decisions and tasks alongside the transcript. Edit the follow-up draft and copy it when
+              you’re ready to send it yourself.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="privacy">
+        <div class="wrap section split">
+          <div>
+            <div class="kicker">Privacy</div>
+            <h2>What stays on <em>your Mac?</em></h2>
+          </div>
+          <div>
+            <p>
+              Whisper transcribes audio locally. MeetCortex keeps audio in memory and saves your transcript
+              and notes as files on your Mac.
+            </p>
+            <p>
+              AI notes send the meeting text, context and personal notes to Codex. Notes on finish are on by
+              default. Switch off automatic notes and live previews to keep transcription local.
+            </p>
+            <a href="https://github.com/dciccale/meetcortex/tree/main/apps/meetcortex#notes-and-privacy"
+              >Read the privacy details <svg><use href="#external" /></svg
+            ></a>
+          </div>
+        </div>
+      </section>
+      <section class="wrap section split" id="faq">
+        <div>
+          <div class="kicker">FAQ</div>
+          <h2>Good to know.</h2>
+        </div>
+        <div>
+          <details open>
+            <summary>Which calls can I capture?</summary>
+            <p>
+              MeetCortex checks for microphone use by Zoom, Teams, FaceTime, Slack and supported browsers. You
+              can also start manually for a browser call or an in-person meeting. Mac audio includes other
+              apps and notifications.
+            </p>
+          </details>
+          <details>
+            <summary>Does a bot join the meeting?</summary>
+            <p>
+              No. MeetCortex runs in your menu bar. Get everyone’s permission before transcribing. The default
+              setting asks you to start when it detects microphone use.
+            </p>
+          </details>
+          <details>
+            <summary>Do I need a Codex account?</summary>
+            <p>
+              You can transcribe and take your own notes without Codex. For AI notes, sign in through the
+              Codex CLI. Requests count toward your Codex usage.
+            </p>
+          </details>
+          <details>
+            <summary>How do I install it?</summary>
+            <p>
+              MeetCortex is MIT-licensed. Build it on your Mac using Node.js, Homebrew and Xcode Command Line
+              Tools.
+            </p>
+            <button class="link" data-install>
+              View setup commands <svg><use href="#arrow" /></svg>
+            </button>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#top"><img src="./mark.svg" alt="" width="30" height="30" />MeetCortex</a
+      ><a href="https://github.com/dciccale/meetcortex/blob/main/LICENSE">MIT license</a
+      ><a href="https://github.com/dciccale/meetcortex"
+        >GitHub <svg><use href="#external" /></svg
+      ></a>
+    </footer>
+    <dialog aria-labelledby="install-title">
+      <form method="dialog"><button aria-label="Close setup">×</button></form>
+      <h2 id="install-title">Build on your Mac</h2>
+      <p>
+        Use macOS 14.4 or newer with Node.js 24, npm, Homebrew and Xcode Command Line Tools. Run these
+        commands in Terminal.
+      </p>
+      <pre tabindex="0"><code>git clone https://github.com/dciccale/meetcortex.git
+cd meetcortex
+npm ci
+brew install whisper-cpp
+mkdir -p whisper-models
+curl -fL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o whisper-models/ggml-base.bin
+npm run package
+open apps/meetcortex/release/MeetCortex-darwin-*/MeetCortex.app</code></pre>
+      <p>
+        For AI notes, install <code>@openai/codex</code> with npm and run <code>codex login</code>. Keep the
+        checkout in place after building.
+      </p>
+      <div class="actions">
+        <button id="copy" class="primary">Copy commands</button
+        ><a href="https://github.com/dciccale/meetcortex#get-started"
+          >Full guide <svg><use href="#external" /></svg
+        ></a>
+      </div>
+    </dialog>
+  </body>
+</html>

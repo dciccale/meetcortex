@@ -3,15 +3,27 @@
   "private": true,
   "license": "MIT",
   "repository": "github:dciccale/meetcortex",
-  "workspaces": ["apps/*"],
-  "engines": { "node": ">=24" },
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "start": "npm start -w apps/meetcortex",
-    "dev": "npm start",
-    "native": "npm run native -w apps/meetcortex",
-    "cli": "npm run cli -w apps/meetcortex --",
-    "test": "npm test --workspaces --if-present",
-    "smoke": "npm run smoke -w apps/meetcortex",
-    "package": "npm run package -w apps/meetcortex"
-  }
+    "dev": "turbo run dev",
+    "start": "turbo run dev --filter=meetcortex",
+    "web": "turbo run dev --filter=@meetcortex/web",
+    "build": "turbo run build",
+    "build:web": "turbo run build --filter=@meetcortex/web",
+    "preview": "turbo run preview --filter=@meetcortex/web",
+    "package": "turbo run build --filter=meetcortex",
+    "native": "turbo run native --filter=meetcortex",
+    "test": "turbo run test",
+    "smoke": "turbo run smoke --filter=meetcortex",
+    "cli": "npm run cli -w apps/meetcortex --"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17"
+  },
+  "packageManager": "npm@11.19.1"
 }
