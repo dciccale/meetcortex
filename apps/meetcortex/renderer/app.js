@@ -98,11 +98,10 @@ function clockTick() {
 function transcript() {
   const rows = state.meeting?.segments || []
   const section = $('transcript')
-  const nearEnd = section.scrollHeight - section.scrollTop - section.clientHeight < 60
   section.replaceChildren()
   if (!rows.length)
     section.append(node('p', state.active ? 'Listening for speech…' : 'No transcript captured.'))
-  for (const s of rows) {
+  for (const s of rows.toReversed()) {
     const item = node('div', '', 'utterance')
     item.append(
       node(
@@ -113,7 +112,6 @@ function transcript() {
     )
     section.append(item)
   }
-  if (state.active && nearEnd) section.scrollTop = section.scrollHeight
 }
 function notes() {
   const meeting = state.meeting
@@ -327,6 +325,7 @@ document.querySelectorAll('[data-tab]').forEach(
     (button.onclick = () => {
       tab = button.dataset.tab
       panels()
+      if (tab === 'transcript') $('transcript').scrollTop = 0
       if (tab === 'live') {
         assistant.showLatest()
         if (state.active) assistant.focus()
