@@ -3,6 +3,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const readline = require('node:readline')
 const { ROOT } = require('./sessions')
+const { transcribeOpenAI } = require('./openai')
+const { cleanSegment } = require('./transcript')
 
 const helper = path.resolve(__dirname, '../out/meeting-audio')
 const model = path.join(ROOT, 'whisper-models/ggml-base.bin')
@@ -42,7 +44,7 @@ function transcribe(pcm, language) {
     child.on('error', () => reject(Error('Install whisper-cpp to transcribe audio.')))
     child.on('close', (code) => {
       if (code !== 0) return reject(Error('Whisper failed. Check your model and language.'))
-      resolve(text.replace(/\s+/g, ' ').trim())
+      resolve(text)
     })
     // Pad very short phrases for Whisper.
     child.stdin.end(wav(pcm.length < 35200 ? Buffer.concat([pcm, Buffer.alloc(35200 - pcm.length)]) : pcm))
@@ -83,14 +85,17 @@ class Utterance {
   }
 }
 
-function capture({ source, language }, { onReady, onLevel, onText, onEnd }) {
-  if (!fs.existsSync(model)) throw Error('Missing local Whisper model. See setup instructions.')
+function capture({ source, language, transcriber = 'whisper', apiKey }, { onReady, onLevel, onText, onEnd }) {
+  const cloud = transcriber === 'openai'
+  if (cloud && !apiKey) throw Error('Enter an OpenAI API key in Settings → Recording.')
+  if (!cloud && !fs.existsSync(model)) throw Error('Missing local Whisper model. See setup instructions.')
   const child = spawn(helper, [source], { detached: true })
   let ready = false,
     stopping = false,
     error,
     lastLevel = 0,
-    pending = 0
+    pending = 0,
+    transcriptionFailed = false
   let queue = Promise.resolve()
   const heard = new Set()
   const required = source === 'both' ? ['mic', 'system'] : [source]
@@ -106,17 +111,25 @@ function capture({ source, language }, { onReady, onLevel, onText, onEnd }) {
   const channels = {}
   for (const name of required) {
     channels[name] = new Utterance((pcm) => {
+      if (transcriptionFailed) return
       const start = Date.now() - pcm.length / 32
       if (++pending > 16) {
-        stop('Whisper cannot keep up. Try a smaller model.')
+        stop(cloud ? 'OpenAI cannot keep up. Check your connection.' : 'Whisper cannot keep up.')
         return
       }
       queue = queue
         .then(async () => {
-          const text = await transcribe(pcm, language)
+          if (transcriptionFailed) return
+          const raw = cloud
+            ? await transcribeOpenAI(wav(pcm), language, apiKey)
+            : await transcribe(pcm, language)
+          const text = cleanSegment(raw)
           if (text) onText(text, name, start)
         })
-        .catch((e) => stop(e.message))
+        .catch((e) => {
+          transcriptionFailed = true
+          stop(e.message)
+        })
         .finally(() => pending--)
     })
   }

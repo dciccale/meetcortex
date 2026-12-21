@@ -9,6 +9,7 @@ const {
   systemPreferences,
   powerMonitor,
   clipboard,
+  safeStorage,
 } = require('electron')
 const { spawn } = require('node:child_process')
 const path = require('node:path')
@@ -18,6 +19,8 @@ const readline = require('node:readline')
 if (app.isPackaged) process.env.MEETCORTEX_HOME = require('./local.json').home
 const store = require('./lib/sessions')
 const audio = require('./lib/whisper')
+const { transcriptionKey } = require('./lib/openai')
+const openAIKey = transcriptionKey(app.getPath('userData'), safeStorage)
 const { listModels } = require('./lib/providers')
 const { analyze } = require('./lib/notes')
 const { LiveSession } = require('./lib/live')
@@ -66,6 +69,7 @@ const jobs = new Map()
 const errors = new Map()
 const prefs = () => ({
   ...store.settings(),
+  hasTranscriptionKey: openAIKey.exists(),
   packaged: app.isPackaged,
   login: app.isPackaged && app.getLoginItemSettings().openAtLogin,
 })
@@ -112,6 +116,7 @@ function notify(text) {
   }, 14000)
 }
 function miniState() {
+  const { provider, transcriber } = store.settings()
   return {
     mode,
     started,
@@ -121,7 +126,8 @@ function miniState() {
     assistant: live?.state(),
     exchanges: live?.exchanges.slice(-1),
     reminders: live?.reminders,
-    provider: store.settings().provider,
+    provider,
+    transcriber,
   }
 }
 function refresh() {
@@ -142,7 +148,9 @@ function refresh() {
     Menu.buildFromTemplate([
       { label: 'Open MeetCortex', click: show },
       {
-        label: offer ? 'Transcribe ' + offer : 'Start meeting',
+        label:
+          (offer ? 'Transcribe ' + offer : 'Start meeting') +
+          (store.settings().transcriber === 'openai' ? ' with OpenAI' : ''),
         enabled: !active,
         click: () => run(() => start()),
       },
@@ -247,6 +255,10 @@ async function start(resume = false) {
   refresh()
   const id = active
   try {
+    if (options.transcriber === 'openai') {
+      options.apiKey = await openAIKey.read()
+      if (id !== active || mode !== 'starting') return
+    }
     if (options.source !== 'system') {
       const allowed = await systemPreferences.askForMediaAccess('microphone')
       if (id !== active || mode !== 'starting') return
@@ -281,7 +293,7 @@ async function start(resume = false) {
       },
     })
   } catch (e) {
-    finishSession(e.message)
+    if (id === active) finishSession(e.message)
   }
 }
 function togglePause() {
@@ -427,7 +439,15 @@ function setupIPC() {
         return listModels(data)
       case 'settings': {
         const old = prefs()
-        store.saveSettings(data)
+        const { apiKey, forgetKey, ...settings } = data
+        if (active && (old.transcriber !== settings.transcriber || apiKey || forgetKey))
+          throw Error('Finish this meeting before changing transcription services or keys.')
+        if (settings.transcriber === 'openai') {
+          if (apiKey) await openAIKey.save(apiKey)
+          else if (!openAIKey.exists()) throw Error('Enter an OpenAI API key in Recording.')
+        }
+        store.saveSettings(settings)
+        if (settings.transcriber === 'whisper' && forgetKey) openAIKey.remove()
         if (live && old.provider !== data.provider) {
           live.auto = false
           live.cancel()

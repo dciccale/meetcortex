@@ -143,20 +143,21 @@
         </section>
         <section id="captureSettings" hidden>
           <div class="field">
-            <label for="detection">When a call is detected</label>
-            <wa-select id="detection" data-setting="detection" size="s" aria-label="When a call is detected">
-              <wa-option value="ask">Ask before recording</wa-option>
-              <wa-option value="auto">Start automatically</wa-option>
-              <wa-option value="off">Do nothing</wa-option>
+            <label for="transcriber">Transcription</label>
+            <wa-select id="transcriber" data-setting="transcriber" size="s" aria-label="Transcription">
+              <wa-option value="whisper">Whisper · On this Mac</wa-option>
+              <wa-option value="openai">OpenAI · gpt-transcribe</wa-option>
             </wa-select>
           </div>
-          <p>
-            Detects microphone use in call apps and browsers. Voice search or dictation can also trigger it.
-            Make sure participants agree before recording.
-          </p>
-          <wa-switch data-setting="autoFinish">Finish after 30 seconds without a call</wa-switch>
-          <wa-switch id="login" data-setting="login">Open in the menu bar at login</wa-switch>
-          <h3>Audio</h3>
+          <p id="audioPrivacy"></p>
+          <div id="cloudSettings" hidden>
+            <div class="field">
+              <label for="apiKey">OpenAI API key</label>
+              <input id="apiKey" type="password" autocomplete="off" spellcheck="false" maxlength="1024" />
+            </div>
+            <p id="keyHint"></p>
+          </div>
+          <wa-switch id="forgetKey" hidden>Delete saved OpenAI key on save</wa-switch>
           <div class="field">
             <label for="audio">Audio source</label>
             <wa-select id="audio" data-setting="source" size="s" aria-label="Audio source">
@@ -182,6 +183,21 @@
               <wa-option value="ca">Catalan</wa-option>
             </wa-select>
           </div>
+          <h3>Call detection</h3>
+          <div class="field">
+            <label for="detection">When a call is detected</label>
+            <wa-select id="detection" data-setting="detection" size="s" aria-label="When a call is detected">
+              <wa-option value="ask">Ask before recording</wa-option>
+              <wa-option value="auto">Start automatically</wa-option>
+              <wa-option value="off">Do nothing</wa-option>
+            </wa-select>
+          </div>
+          <p>
+            Detects microphone use in call apps and browsers. Voice search or dictation can also trigger it.
+            Make sure participants agree before recording.
+          </p>
+          <wa-switch data-setting="autoFinish">Finish after 30 seconds without a call</wa-switch>
+          <wa-switch id="login" data-setting="login">Open in the menu bar at login</wa-switch>
         </section>
         <div class="end">
           <span id="settingsError" role="alert"></span

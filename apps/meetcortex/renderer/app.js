@@ -257,16 +257,17 @@ function render(next) {
   )
   $('pause').disabled = !['recording', 'paused'].includes(mode)
   $('stop').disabled = mode === 'finishing'
+  const cloud = settings.transcriber === 'openai'
   $('source').replaceChildren(
     icon('sound'),
     { both: 'Mic + Mac audio', mic: 'Microphone', system: 'Mac audio' }[settings.source] +
       '  ·  ' +
-      settings.language.toUpperCase(),
+      settings.language.toUpperCase() + (cloud ? ' · OpenAI' : ''),
     icon('down'),
   )
   $('source').hidden = Boolean(selected && !active)
   $('privacy').textContent =
-    'Local transcription  ·  ' +
+    (cloud ? 'Audio sent to OpenAI' : 'Local transcription') + '  ·  ' +
     (settings.previews
       ? 'Live ' + providerLabel(settings.provider) + ' notes every 5 min'
       : settings.autoNotes
@@ -282,7 +283,7 @@ function render(next) {
     node('span', status || (offer ? offer + ' is using the microphone.' : state.monitorError)),
   )
   if (offer && !status) {
-    const button = node('wa-button', 'Transcribe')
+    const button = node('wa-button', cloud ? 'Transcribe with OpenAI' : 'Transcribe')
     button.onclick = () => act('start')
     banner.append(button)
   }

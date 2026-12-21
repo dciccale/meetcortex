@@ -96,8 +96,46 @@ async function smoke() {
   await js("$('preferences').click()")
   await until(() => js("!$('model').disabled && !!$('model').value"), 20000)
   await shot(main, 'settings')
+  // Exercise encrypted storage and the cloud capture path with synthetic audio only.
+  const originalFetch = global.fetch
+  let uploads = 0
+  global.fetch = async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/audio/transcriptions')
+    assert.equal(options.headers.Authorization, 'Bearer synthetic-key')
+    assert.equal(options.body.get('file').type, 'audio/wav')
+    uploads++
+    return Response.json({ text: 'Example cloud transcript.' })
+  }
+  await js("$('captureTab').click()")
+  await js("$('transcriber').value='openai'; $('transcriber').dispatchEvent(new Event('change'))")
+  await shot(main, 'openai-settings')
+  await js("$('save').click()")
+  await until(() => js("$('settingsError').textContent.includes('API key')"))
+  assert.equal(store.settings().transcriber, 'whisper')
+  await js("$('apiKey').value='synthetic-key'; document.querySelector('[data-setting=autoNotes]').checked=false")
+  await js("$('save').click()")
+  await until(() => js("!$('settings').open || !$('save').disabled"))
+  assert.equal(store.settings().transcriber, 'openai', await js("$('settingsError').textContent"))
+  assert.ok(await js("state.settings.hasTranscriptionKey && !JSON.stringify(state).includes('synthetic-key')"))
+  assert.ok(!fs.readFileSync(path.join(home, 'openai-transcription.enc')).includes('synthetic-key'))
+  await js("$('start').click()")
+  await until(() => js("state.mode==='recording' || !!state.status"))
+  assert.equal(await js('state.status'), '')
+  await until(() => js("state.meeting?.segments[0]?.text==='Example cloud transcript.'"))
+  await js("$('stop').click()")
+  await until(() => js("state.mode==='idle'"))
+  assert.ok(uploads > 0)
+  await js("$('remove').click(); $('confirm').click()")
+  await until(() => js('!state.items.length'))
+  await js("$('preferences').click(); $('captureTab').click()")
+  assert.equal(await js("$('apiKey').value"), '')
+  await js("$('transcriber').value='whisper'; $('transcriber').dispatchEvent(new Event('change'))")
+  await js("$('forgetKey').checked=true; document.querySelector('[data-setting=autoNotes]').checked=true")
   await js("$('save').click()")
   await until(() => js("!$('settings').open"))
+  assert.equal(store.settings().transcriber, 'whisper')
+  assert.equal(fs.existsSync(path.join(home, 'openai-transcription.enc')), false)
+  global.fetch = originalFetch
   assert.equal(store.settings().source, 'system')
   assert.equal(store.settings().model, 'gpt-6.2-sol')
   await js(

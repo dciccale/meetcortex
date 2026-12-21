@@ -4,12 +4,13 @@ meter($('bars'))
 const act = (name) => window.meeting.act(name).catch(() => window.meeting.act('open'))
 function tick() {
   if (!current) return
-  const { mode, elapsed, started, offer } = current
+  const { mode, elapsed, started, offer, transcriber } = current
+  const service = transcriber === 'openai' ? 'OpenAI' : 'Whisper'
   $('detail').textContent = current.notice
     ? 'Open MeetCortex'
     : offer
-      ? 'Microphone in use'
-      : clock(elapsed + (started ? Date.now() - started : 0)) + (mode === 'recording' ? '  ·  Whisper' : '')
+      ? 'Start with ' + service
+      : clock(elapsed + (started ? Date.now() - started : 0)) + (mode === 'recording' ? '  ·  ' + service : '')
 }
 function render(state) {
   current = state

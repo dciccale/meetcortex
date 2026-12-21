@@ -7,7 +7,7 @@ An extra 5 IQ in every call. MeetCortex is a macOS menu bar app that helps you f
 - **Choose when to get help.** Enable Auto replies for one meeting to get suggestions when MeetCortex detects a question. Inspect matching transcript excerpts before relying on an answer.
 - **Review afterward.** Read the transcript, decisions, tasks and an editable follow-up. Assistant chat stays separate from the notes.
 
-Whisper processes audio locally. Live help and AI notes send meeting text to the provider you select. To work offline, disable automatic notes and live previews, leave Auto replies off and skip AI requests. See [notes and privacy](apps/meetcortex/README.md#notes-and-privacy).
+Whisper processes audio locally by default. You can [enable OpenAI transcription](apps/meetcortex/README.md#transcription) with your own API key. This sends audio to OpenAI and incurs API charges. Live help and AI notes send meeting text to the assistant provider you select. To work offline, keep Whisper selected, disable automatic notes and live previews, leave Auto replies off and skip AI requests. See [notes and privacy](apps/meetcortex/README.md#notes-and-privacy).
 
 ## Get started
 

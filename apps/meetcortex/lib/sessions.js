@@ -9,6 +9,7 @@ const dir = path.join(ROOT, 'meeting-sessions')
 const settingsFile = path.join(ROOT, 'settings.json')
 const idPattern = /^session_\d{8}_\d{6}(?:_[a-f0-9]+)?$/
 const defaults = {
+  transcriber: 'whisper',
   language: 'es',
   source: 'both',
   detection: 'ask',
@@ -36,6 +37,7 @@ function atomic(file, value) {
 }
 function validate(settings) {
   if (
+    !['whisper', 'openai'].includes(settings.transcriber) ||
     !['ask', 'auto', 'off'].includes(settings.detection) ||
     !['mic', 'both', 'system'].includes(settings.source) ||
     !providers.includes(settings.provider) ||

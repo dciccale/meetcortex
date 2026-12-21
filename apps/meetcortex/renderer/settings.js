@@ -7,6 +7,8 @@ function setupPreferences() {
   const model = $('model')
   const effort = $('effort')
   const fast = $('fast')
+  const transcriber = $('transcriber')
+  const apiKey = $('apiKey')
   const controls = form.querySelectorAll('[data-setting]')
   let profiles,
     catalogs,
@@ -58,7 +60,7 @@ function setupPreferences() {
     $('privacyHint').textContent =
       'AI notes send the transcript, title, context and personal notes to ' +
       providerLabel(id) +
-      '. Audio stays on your Mac.'
+      '. Choose where audio is transcribed under Recording.'
     $('catalogStatus').textContent = 'Reading models from ' + providerLabel(id) + '…'
     $('refresh').disabled = model.disabled = effort.disabled = fast.disabled = true
     $('save').disabled = id !== state.settings.provider
@@ -107,7 +109,31 @@ function setupPreferences() {
   }
   dialog.onclose = () => {
     ++request
+    apiKey.value = ''
   }
+
+  function showTranscription() {
+    const cloud = transcriber.value === 'openai'
+    const saved = state.settings.hasTranscriptionKey
+    $('cloudSettings').hidden = !cloud
+    $('forgetKey').hidden = cloud || !saved || !!state.active
+    transcriber.disabled = apiKey.disabled = !!state.active
+    $('audioPrivacy').textContent =
+      (cloud
+        ? 'Sends audio from the selected sources to OpenAI in short clips. API charges apply. Get consent before sharing audio.' +
+          ($('detection').value === 'auto' ? ' Detected calls will upload audio automatically.' : '')
+        : 'Whisper transcribes audio locally on this Mac.') +
+      (state.active ? ' Finish the meeting to change services.' : '')
+    apiKey.placeholder = saved ? 'Saved · Enter to replace' : 'Paste your API key'
+    $('keyHint').textContent = 'Encrypted on this Mac using Keychain. Separate from your AI assistant login.'
+  }
+  transcriber.onchange = () => {
+    apiKey.value = ''
+    $('forgetKey').checked = false
+    $('settingsError').textContent = ''
+    showTranscription()
+  }
+  $('detection').onchange = showTranscription
 
   function section(ai) {
     dialog.scrollTop = 0
@@ -126,10 +152,21 @@ function setupPreferences() {
     for (const field of controls) {
       values[field.dataset.setting] = field.localName === 'wa-switch' ? field.checked : field.value
     }
+    if (values.transcriber === 'openai') {
+      values.apiKey = apiKey.value.trim()
+      if (!values.apiKey && !state.settings.hasTranscriptionKey) {
+        section(false)
+        $('settingsError').textContent = 'Enter an OpenAI API key or choose Whisper.'
+        apiKey.focus()
+        return
+      }
+    } else values.forgetKey = $('forgetKey').checked
+    $('save').disabled = true
     try {
       await api.act('settings', values)
       dialog.close()
     } catch (error) {
+      $('save').disabled = false
       $('settingsError').textContent = error.message.split('Error: ').pop()
     }
   }
@@ -145,6 +182,9 @@ function setupPreferences() {
       else field.value = value
     }
     $('login').disabled = !s.packaged
+    apiKey.value = ''
+    $('forgetKey').checked = false
+    showTranscription()
     section(!capture)
     dialog.showModal()
     load()

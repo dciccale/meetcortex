@@ -1,6 +1,6 @@
 # MeetCortex for macOS
 
-Get live help during a call. Whisper transcribes microphone and Mac audio locally. Ask Codex CLI or Claude Code for a reply, a counterpoint or a question worth asking. No bot joins the call.
+Get live help during a call. Choose local Whisper or OpenAI for transcription. Ask Codex CLI or Claude Code for a reply, a counterpoint or a question worth asking. No bot joins the call.
 
 ## Use it
 
@@ -31,7 +31,16 @@ Microphone use is a signal, not confirmation of a meeting. Browser dictation can
 
 The default records the system microphone and all Mac playback, including notifications and other apps. Use headphones to avoid echo. Choose **Microphone only** for in-person meetings or **Mac audio only** for playback. The transcript labels the audio source. It cannot identify individual speakers. The Mac default microphone replaces the old numeric capture ID.
 
-Speech appears after a pause or roughly 7 seconds of continuous speech, plus processing time. A manual request processes buffered speech before asking the model. Settings default to Spanish. Choose a language or automatic detection before starting. Automatic language detection can be inaccurate for short phrases.
+## Transcription
+
+Open **Settings → Recording** before starting a meeting. Set **Spoken language** to the language of the call. The default is Spanish. Automatic detection can be inaccurate for short phrases.
+
+- **Whisper** is the default. It runs locally on your Mac.
+- **OpenAI** uses [gpt-transcribe](https://developers.openai.com/api/docs/guides/speech-to-text/). Enter your [OpenAI API key](https://platform.openai.com/api-keys) and save. This is separate from your assistant login. OpenAI bills API usage. Confirm that participants agree to sharing audio. If you enable **Start automatically**, detected calls can send audio without another prompt.
+
+The app encrypts the key with [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) using macOS Keychain. It saves the encrypted file in the app data folder, separate from settings and meetings. To replace the key, enter a new one and save. To remove it, select Whisper, turn on **Delete saved OpenAI key on save** and save.
+
+Speech appears after a pause or roughly 7 seconds of continuous speech, plus processing time. A manual request processes buffered speech before asking the model. The app skips common sound labels and shortens extreme repetition in new segments. If transcription fails, the app stops and keeps completed segments. It never switches services automatically.
 
 ## AI assistant settings
 
@@ -44,8 +53,8 @@ Sign in with `codex login` or `claude auth login`. Open **Settings → AI assist
 
 ## Notes and privacy
 
-- Audio passes through memory to local `whisper-cli`. MeetCortex does not save audio recordings.
-- **Generate notes on finish** is on by default. **Refresh live notes every 5 minutes** is off by default. It runs only when new transcript segments are available. For local-only transcription, disable both, leave Auto replies off and skip AI requests.
+- MeetCortex keeps audio in memory. Whisper processes it locally. With OpenAI selected, the app sends short WAV clips from each selected source and the optional language hint to OpenAI. It excludes meeting notes and context from transcription requests.
+- **Generate notes on finish** is on by default. **Refresh live notes every 5 minutes** is off by default. It runs only when new transcript segments are available. To keep everything local, select Whisper, disable both options, leave Auto replies off and skip AI requests.
 - Live help sends your request and the current meeting’s title, brief, personal notes, transcript, open reminders and last eight assistant exchanges to your selected provider. Switching providers during a meeting can share earlier exchanges with the new provider. For long meetings the assistant uses about 80,000 recent transcript characters and up to 16,000 more from earlier matching passages. It may miss older details.
 - Every note request sends the current meeting's transcript, title, optional context and personal notes to the model through the selected CLI. No other meetings or previous AI responses are included. Review meeting data before enabling this for confidential calls.
 - For Codex, MeetCortex uses [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) with an output schema, ephemeral sessions, a read-only sandbox and a separate working directory. It ignores user configuration and disables shell tools, web search, apps, plugins and subagents. The CLI still uses your saved authentication.
@@ -73,9 +82,9 @@ npm run cli -- status
 npm run cli -- log
 ```
 
-`MEET_SOURCE` accepts `mic`, `system` or `both`. `LANGUAGE` accepts a Whisper language code or `auto`. The app and CLI read the same settings. The command-line process may require separate audio permissions.
+`MEET_SOURCE` accepts `mic`, `system` or `both`. `LANGUAGE` accepts a Whisper language code or `auto`. The CLI recorder always uses local Whisper. It cannot access the app's saved API key. The command-line process may require separate audio permissions.
 
 ## Tests
 
 - `npm test` runs offline checks for detection, audio buffering, session isolation, compatibility, CLI model discovery, notes and settings.
-- `npm run smoke` uses macOS speech synthesis, the native audio converter, local Whisper, Electron and real Codex requests. It simulates a Zoom call and exercises the floating control, pause, resume, a reminder, a contextual follow-up, automatic and manual replies, notes and deletion. It uses synthetic data and consumes Codex usage. It writes UI previews to `apps/meetcortex/out/`. It does not test microphone permissions or real call audio.
+- `npm run smoke` checks key storage with a dummy key and a simulated OpenAI response. It uses macOS speech synthesis, the native audio converter, local Whisper, Electron and real Codex requests. It simulates a Zoom call and exercises the floating control, pause, resume, a reminder, a contextual follow-up, automatic and manual replies, notes and deletion. It uses synthetic data and consumes Codex usage. It writes UI previews to `apps/meetcortex/out/`. It does not test microphone permissions or real call audio.

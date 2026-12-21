@@ -658,6 +658,17 @@ wa-option {
   gap: 4px;
   margin: -5px 0 8px;
 }
+#apiKey {
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbf8;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  outline-color: var(--green);
+}
 #refresh {
   padding: 3px 6px;
   font-size: 12px;

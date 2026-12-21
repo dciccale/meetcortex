@@ -133,3 +133,82 @@ test('provider changes preserve legacy Codex settings and keep Claude choices se
   store.saveSettings({ ...saved, provider: 'codex' })
   assert.deepEqual(store.settings().claude, claude)
 })
+
+test('clean short audio segments without erasing ordinary repetition or surrounding speech', () => {
+  const { cleanSegment } = require('../lib/transcript')
+  assert.equal(cleanSegment('[BLANK_AUDIO] (sighs) [typing]'), '')
+  assert.equal(cleanSegment('I was just like, I was just like, oh no!'), 'I was just like, I was just like, oh no!')
+  assert.equal(cleanSegment('Well, ' + 'I was just like, '.repeat(45) + 'I'), 'Well, I was just like,')
+  assert.equal(cleanSegment('So ' + 'very '.repeat(24) + 'good.'), 'So very good.')
+  assert.equal(cleanSegment('I know.\nI know. And then?'), 'I know. I know. And then?')
+})
+
+test('old settings default to Whisper and never store a submitted transcription key', () => {
+  const file = path.join(home, 'settings.json')
+  fs.writeFileSync(file, '{"language":"en"}')
+  assert.equal(store.settings().transcriber, 'whisper')
+  assert.throws(() => store.saveSettings({ ...store.settings(), transcriber: 'unknown' }))
+  store.saveSettings({ ...store.settings(), transcriber: 'openai', apiKey: 'fixture-only' })
+  assert.equal(store.settings().transcriber, 'openai')
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /apiKey|fixture-only/)
+})
+
+test('OpenAI key storage fails closed and never overwrites a working key on encryption failure', async () => {
+  const { transcriptionKey } = require('../lib/openai')
+  const storage = {
+    isAsyncEncryptionAvailable: async () => true,
+    encryptStringAsync: async () => Buffer.from('protected'),
+    decryptStringAsync: async () => ({ result: 'fixture-only' }),
+  }
+  const key = transcriptionKey(home, storage)
+  await assert.rejects(key.read(), /Enter an OpenAI API key/)
+  await assert.rejects(key.save('bad key'), /without spaces/)
+  await key.save('fixture-only')
+  assert.equal(await key.read(), 'fixture-only')
+  storage.isAsyncEncryptionAvailable = async () => false
+  await assert.rejects(key.save('replacement'), /Keychain/)
+  const file = path.join(home, 'openai-transcription.enc')
+  assert.equal(fs.readFileSync(file, 'utf8'), 'protected')
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  storage.decryptStringAsync = async () => { throw Error('private data') }
+  await assert.rejects(key.read(), /Could not unlock/)
+  key.remove()
+  assert.equal(key.exists(), false)
+})
+
+test('OpenAI sends a WAV clip and optional language hint with no meeting text', async (t) => {
+  const { transcribeOpenAI } = require('../lib/openai')
+  const audio = wav(Buffer.alloc(32000))
+  const send = t.mock.method(global, 'fetch', async () => Response.json({ text: 'Testing.' }))
+  for (const language of ['auto', 'en']) {
+    assert.equal(await transcribeOpenAI(audio, language, 'fixture-only'), 'Testing.')
+    const [url, options] = send.mock.calls.at(-1).arguments
+    assert.equal(url, 'https://api.openai.com/v1/audio/transcriptions')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.redirect, 'error')
+    assert.equal(options.headers.Authorization, 'Bearer fixture-only')
+    const form = options.body
+    assert.deepEqual([...form.keys()], language === 'auto' ? ['model', 'file'] : ['model', 'file', 'languages[]'])
+    assert.equal(form.get('model'), 'gpt-transcribe')
+    assert.equal(form.get('languages[]'), language === 'auto' ? null : language)
+    assert.equal(form.get('file').type, 'audio/wav')
+    assert.deepEqual(Buffer.from(await form.get('file').arrayBuffer()), audio)
+  }
+})
+
+test('OpenAI errors never expose API keys, audio or response content', async (t) => {
+  const { transcribeOpenAI } = require('../lib/openai')
+  const { capture } = require('../lib/whisper')
+  assert.throws(() => capture({ transcriber: 'openai' }, {}), /API key/)
+  const send = t.mock.method(global, 'fetch', async () => { throw Error('private data') })
+  const run = () => transcribeOpenAI(Buffer.alloc(0), 'auto', 'fixture-only')
+  await assert.rejects(run, /Could not reach OpenAI/)
+  for (const status of [200, 401, 403, 429, 500]) {
+    send.mock.mockImplementation(async () => new Response('private data', { status }))
+    await assert.rejects(run, (error) => {
+      assert.doesNotMatch(error.message, /private data|fixture-only/)
+      assert.match(error.message, /OpenAI/)
+      return true
+    })
+  }
+})
