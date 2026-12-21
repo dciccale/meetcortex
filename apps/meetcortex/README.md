@@ -16,10 +16,11 @@ Get live help during a call. Choose local Whisper or OpenAI for transcription. A
 Use the **Live** tab or **Ask** in the floating bubble while recording or paused. Press Return to send a question. Shift + Return adds a line. Click **Hide** to collapse the bubble. No answer is sent to anyone in the call.
 
 - **Help me reply** suggests words you could say in response to the latest question. The sparkle button does the same from the collapsed bubble.
-- **Challenge it** checks the latest proposal against what people said. **3 ideas** suggests approaches to the current problem. Type “What evidence supports the second idea?” to follow up. The assistant uses meeting material and does not search the web.
+- **Ask next** suggests one question about the current discussion. The brief helps the assistant understand your goals. You can also type a request about an earlier topic or your notes.
+- **Challenge it** checks the latest claim or proposal. If someone just shared an observation, it asks a follow-up question. **3 ideas** suggests approaches to the current problem. Type “What evidence supports the second idea?” to follow up. The assistant uses meeting material and does not search the web.
 - **Remind me to ask about the attribution campaign** pins a question. MeetCortex keeps the typed reminder if AI is unavailable. Mark it **Asked** to clear it from the bubble. Reminders belong to the meeting and do not schedule notifications.
 - **Auto replies** starts off for every meeting. Enable it to send a request when a likely question is transcribed. It checks Mac audio, or the microphone in microphone-only mode. It uses question punctuation and common English and Spanish phrases. It can miss questions or react to unrelated audio. It waits at least 20 seconds between automatic attempts. Manual requests take priority.
-- **Sources** shows matching words in the transcript with the audio source and time. Suggestions can be wrong even when the quote matches.
+- **Sources** shows matching words in the transcript with the audio source and time. Shortcuts and automatic replies require a matching quote from the last 12 speech segments. Suggestions can be wrong even when the quote matches.
 
 The bubble shows the latest answer. The main window keeps the thread. After you finish, use the **Assistant** tab to review saved replies and reminders. Finishing cancels any pending live request.
 

@@ -1,7 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { setImmediate: tick } = require('node:timers/promises')
-const { contextFor, parseAnswer, prompt, isQuestion, isReminder } = require('../lib/assist')
+const { assist, contextFor, parseAnswer, prompt, isQuestion, isReminder } = require('../lib/assist')
 const { LiveSession } = require('../lib/live')
 
 function meeting() {
@@ -58,6 +58,52 @@ test('live requests use the current brief, personal notes, speech, reminders and
   assert.doesNotMatch(text, /Exclude|Test 0|Already asked/)
   assert.match(prompt(contextFor(data, 'ideas', '')), /exactly three/)
   assert.match(prompt(contextFor(data, 'challenge', '')), /counterpoint/)
+})
+
+test('live shortcuts require a quote from recent speech even when the brief suggests a different topic', () => {
+  const data = meeting()
+  data.segments.push(
+    ...Array.from({ length: 11 }, (_, i) => ({ number: i + 2, text: 'Moving on.' })),
+    { number: 13, source: 'system', offset: 75000, text: '[Music] Their team contacted me right away.' },
+    ...Array.from({ length: 15 }, (_, i) => ({ number: i + 14, text: '[BLANK_AUDIO] (sighs)' })),
+  )
+  for (const kind of ['question', 'challenge', 'reply', 'ideas']) {
+    const input = contextFor(data, kind, '')
+    assert.equal(input.partial, false)
+    assert.equal(input.transcript.at(-1).number, 13)
+    assert.deepEqual(input.recentSpeech, data.segments.slice(1, 13).map((s) => s.number))
+    for (const evidence of [
+      [],
+      [{ segment: 1, quote: 'Spend doubled.' }],
+      [{ segment: 13, quote: 'Paid acquisition' }],
+      [{ segment: 13, quote: '[Music]' }],
+      [{ segment: 14, quote: '[BLANK_AUDIO]' }],
+    ]) {
+      assert.throws(() => parseAnswer({ ...result, evidence }, input, data.segments), /recent speech/)
+    }
+    const quote = 'Their team contacted me right away.'
+    const response = { ...result, answer: 'What did they say?', evidence: [{ segment: 13, quote }] }
+    assert.deepEqual(parseAnswer(response, input, data.segments).evidence, [
+      { quote, source: 'system', offset: 75000 },
+    ])
+  }
+})
+
+test('no speech prevents shortcut requests but allows explicit questions about the brief', async () => {
+  const data = meeting()
+  data.segments = [{ number: 1, text: '[typing] [BLANK_AUDIO] (sighs)' }]
+  await assert.rejects(assist(data, 'question', ''), /No speech yet/)
+  for (const text of ['make a question', 'What should I ask next?', 'Dame una pregunta'])
+    await assert.rejects(assist(data, 'ask', text), /No speech yet/)
+  assert.equal(contextFor(data, 'ask', 'Suggest a question about my brief').kind, 'ask')
+  const input = contextFor(data, 'ask', 'What is in my brief?')
+  assert.equal(parseAnswer({ ...result, answer: data.context }, input, data.segments).answer, data.context)
+})
+
+test('an automatic suggestion without a matching quote is quietly skipped', () => {
+  const data = meeting()
+  const input = contextFor(data, 'auto', 'Anything else?')
+  assert.equal(parseAnswer(result, input, data.segments).answer, '')
 })
 
 test('retain relevant old speech and validate quotes against their exact segments', () => {

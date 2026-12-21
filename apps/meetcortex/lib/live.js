@@ -1,5 +1,5 @@
 const { randomUUID } = require('node:crypto')
-const { assist, isQuestion, isReminder } = require('./assist')
+const { assist, shortcuts, isQuestion, isReminder } = require('./assist')
 
 // Each instance belongs to one recording. Live requests never share the notes job.
 class LiveSession {
@@ -71,7 +71,7 @@ class LiveSession {
   }
 
   ask({ kind, question = '' }) {
-    if (!['ask', 'remind', 'reply', 'challenge', 'ideas'].includes(kind) || typeof question !== 'string')
+    if (!['ask', 'remind', ...shortcuts].includes(kind) || typeof question !== 'string')
       throw Error('Invalid live request.')
     const text = question.trim().slice(0, 4000)
     if ((kind === 'ask' || kind === 'remind') && !text) throw Error('Type a question or reminder first.')
@@ -101,9 +101,6 @@ class LiveSession {
       if (!automatic) await this.flush()
       if (signal.aborted) return
       const meeting = this.store.load(this.id)
-      if (!meeting.segments.length && !question && !meeting.context && !meeting.personal) {
-        throw Error('No speech yet. Wait for a transcript or type your question.')
-      }
       const result = await this.answer(meeting, kind, question, settings, signal)
       if (signal.aborted || !result.answer) return
       if (result.reminder) {

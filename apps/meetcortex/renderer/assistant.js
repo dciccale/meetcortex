@@ -12,6 +12,7 @@ function setupAssistant(compact) {
     <div id="composer">
       <div id="shortcuts">
         <wa-button id="reply" data-action="reply">Help me reply</wa-button>
+        <wa-button data-action="question" title="Suggest a question to ask next">Ask next</wa-button>
         <wa-button data-action="challenge">Challenge it</wa-button>
         <wa-button data-action="ideas">3 ideas</wa-button>
       </div>
@@ -27,6 +28,7 @@ function setupAssistant(compact) {
   const history = $('responses')
   const titles = {
     reply: 'Possible reply',
+    question: 'Question to ask',
     auto: 'Suggested reply',
     challenge: 'Counterpoint',
     ideas: 'Three ideas',

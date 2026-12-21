@@ -9,7 +9,7 @@ function prompt({ transcript, context = '', personal = '', live = false }) {
     'List concrete commitments only. For each task include a short exact supporting quote from the transcript. Leave unknown owner or due date empty. Never infer names from the audio source.',
     'Use empty arrays where appropriate. No markdown. No invented facts or deadlines.',
     live
-      ? 'This meeting is ongoing. Suggest up to three useful questions to ask next. Leave followUp empty.'
+      ? 'This meeting is ongoing. Suggest up to three questions about unresolved points in the latest discussion. Use the brief for perspective only. If the transcript has no clear topic, leave questions empty. Leave followUp empty.'
       : 'List unresolved questions. Draft a short ready-to-edit follow-up message with next steps. Leave it empty if there is nothing to send.',
     JSON.stringify({ context, personal, transcript }),
   ].join('\n')
