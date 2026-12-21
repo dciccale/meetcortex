@@ -13,6 +13,7 @@ process.env.MEETCORTEX_HOME = home
 app.setPath('userData', home)
 fs.symlinkSync(path.resolve(__dirname, '../../../whisper-models'), path.join(home, 'whisper-models'))
 const store = require('../lib/sessions')
+const threads = process.env.MEETCORTEX_TEST_THREADS === '1'
 store.saveSettings({ ...store.settings(), language: 'en', source: 'system' })
 const aiff = path.join(home, 'sample.aiff')
 child.execFileSync('say', [
@@ -95,6 +96,7 @@ async function smoke() {
   await shot(main, 'home')
   await js("$('preferences').click()")
   await until(() => js("!$('model').disabled && !!$('model').value"), 20000)
+  if (threads) await js("$('codexThreads').click()")
   await shot(main, 'settings')
   // Exercise encrypted storage and the cloud capture path with synthetic audio only.
   const originalFetch = global.fetch
@@ -163,6 +165,12 @@ async function smoke() {
   )
   await until(() => js('state.meeting.reminders.length === 1 && !state.assistant.pending'), 60000)
   assert.equal(await js('state.meeting.exchanges.length'), 1, await js('state.assistant.error'))
+  const threadId = await js('state.meeting.codexThreadId')
+  if (threads) {
+    console.log('Fictional meeting thread', threadId)
+    assert.ok(threadId)
+    assert.equal(await js("$('openCodex').hidden"), false)
+  } else assert.equal(threadId, undefined)
   assert.match(await js('state.meeting.reminders[0].text'), /mockup|Friday/i)
   await shot(bubble, 'live-bubble')
   await shot(main, 'live-main')
@@ -197,6 +205,7 @@ async function smoke() {
   await mini("$('end').click()")
   await until(() => js("state.mode==='idle' && !state.thinking"), 190000)
   const data = await js('state')
+  assert.equal(data.meeting.codexThreadId, threadId)
   assert.ok(data.meeting.notes?.actions.length, data.error || 'Missing actions')
   assert.ok(data.meeting.segments.length >= 3)
   assert.equal(data.meeting.exchanges.length, 5)

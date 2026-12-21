@@ -10,6 +10,7 @@ const {
   powerMonitor,
   clipboard,
   safeStorage,
+  shell,
 } = require('electron')
 const { spawn } = require('node:child_process')
 const path = require('node:path')
@@ -24,6 +25,7 @@ const openAIKey = transcriptionKey(app.getPath('userData'), safeStorage)
 const { listModels } = require('./lib/providers')
 const { analyze } = require('./lib/notes')
 const { LiveSession } = require('./lib/live')
+const codex = require('./lib/codex-thread')
 const { detector } = require('./lib/detection')
 
 const nvm = path.join(os.homedir(), '.nvm/versions/node')
@@ -116,7 +118,7 @@ function notify(text) {
   }, 14000)
 }
 function miniState() {
-  const { provider, transcriber } = store.settings()
+  const settings = store.settings()
   return {
     mode,
     started,
@@ -126,8 +128,9 @@ function miniState() {
     assistant: live?.state(),
     exchanges: live?.exchanges.slice(-1),
     reminders: live?.reminders,
-    provider,
-    transcriber,
+    provider: settings.provider,
+    transcriber: settings.transcriber,
+    codexThreads: codex.enabled(settings),
   }
 }
 function refresh() {
@@ -399,6 +402,17 @@ function setupIPC() {
     switch (name) {
       case 'state':
         return state()
+      case 'openCodex': {
+        const id = selected && store.meta(selected).codexThreadId
+        if (!codex.validId(id)) throw Error('This meeting has no Codex thread.')
+        if (jobs.has(selected) || live?.job) throw Error('Wait for the current response to finish.')
+        try {
+          await shell.openExternal('codex://threads/' + id)
+        } catch {
+          throw Error('Could not open the desktop app. Resume this thread with codex resume ' + id)
+        }
+        return
+      }
       case 'select':
         if (active) throw Error('Finish the current meeting first.')
         if (data) store.folder(data)

@@ -266,6 +266,8 @@ function render(next) {
     icon('down'),
   )
   $('source').hidden = Boolean(selected && !active)
+  $('openCodex').hidden = $('keepThread').hidden = !meeting?.codexThreadId
+  $('openCodex').disabled = !!(state.thinking || state.assistant?.pending)
   $('privacy').textContent =
     (cloud ? 'Audio sent to OpenAI' : 'Local transcription') + '  ·  ' +
     (settings.previews
@@ -311,6 +313,7 @@ $('copy').onclick = async () => {
   } else copyText(state.meeting.segments.map((s) => s.text).join('\n'))
 }
 $('preferences').onclick = () => preferences()
+$('openCodex').onclick = () => act('openCodex')
 $('source').onclick = () => preferences(true)
 $('search').oninput = list
 $('remove').onclick = () => $('delete').showModal()

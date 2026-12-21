@@ -6,6 +6,7 @@ An extra 5 IQ in every call. MeetCortex is a macOS menu bar app that helps you f
 - **Remember what to ask.** Type “Remind me to ask about attribution” to pin a question. Check it off when you've asked.
 - **Choose when to get help.** Enable Auto replies for one meeting to get suggestions when MeetCortex detects a question. Inspect matching transcript excerpts before relying on an answer.
 - **Review afterward.** Read the transcript, decisions, tasks and an editable follow-up. Assistant chat stays separate from the notes.
+- **Continue in Codex.** Optionally keep [one Codex thread per meeting](apps/meetcortex/README.md#continue-in-codex) with live questions, answers and the final recap.
 
 Whisper processes audio locally by default. You can [enable OpenAI transcription](apps/meetcortex/README.md#transcription) with your own API key. This sends audio to OpenAI and incurs API charges. Live help and AI notes send meeting text to the assistant provider you select. To work offline, keep Whisper selected, disable automatic notes and live previews, leave Auto replies off and skip AI requests. See [notes and privacy](apps/meetcortex/README.md#notes-and-privacy).
 

@@ -52,13 +52,21 @@ Sign in with `codex login` or `claude auth login`. Open **Settings → AI assist
 - [Codex Fast mode](https://developers.openai.com/codex/speed/) and [Claude Fast mode](https://code.claude.com/docs/en/fast-mode) can increase usage or charges. The settings apply to MeetCortex requests. Actual availability depends on your CLI version, model and account.
 - The app and `npm run cli -- ask` use the same provider. A failed request never switches providers.
 
+## Continue in Codex
+
+Select Codex under **Settings → AI assistant** and enable **Keep one Codex thread per meeting**. This option starts off. The first live request or final recap creates a named local Codex thread. Later requests for that meeting resume the same ID. Recording alone creates no thread. Live note previews run separately.
+
+Click **Open in Codex** after a response to continue in the desktop app on the same Mac. The [desktop link](https://learn.chatgpt.com/docs/app/commands) opens the thread by ID. If Codex has the thread open for writing, close it before requesting another answer from MeetCortex. You can also disable this setting to use temporary sessions.
+
+The thread retains meeting material, including transcript text, context and personal notes, alongside the conversation. Follow-ups in Codex can use that history. The local meeting still holds the transcript, quotes, tasks and a copy of the replies. Edits and deletions in MeetCortex do not change Codex history. Manage that history separately in Codex.
+
 ## Notes and privacy
 
 - MeetCortex keeps audio in memory. Whisper processes it locally. With OpenAI selected, the app sends short WAV clips from each selected source and the optional language hint to OpenAI. It excludes meeting notes and context from transcription requests.
 - **Generate notes on finish** is on by default. **Refresh live notes every 5 minutes** is off by default. It runs only when new transcript segments are available. To keep everything local, select Whisper, disable both options, leave Auto replies off and skip AI requests.
 - Live help sends your request and the current meeting’s title, brief, personal notes, transcript, open reminders and last eight assistant exchanges to your selected provider. Switching providers during a meeting can share earlier exchanges with the new provider. For long meetings the assistant uses about 80,000 recent transcript characters and up to 16,000 more from earlier matching passages. It may miss older details.
-- Every note request sends the current meeting's transcript, title, optional context and personal notes to the model through the selected CLI. No other meetings or previous AI responses are included. Review meeting data before enabling this for confidential calls.
-- For Codex, MeetCortex uses [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) with an output schema, ephemeral sessions, a read-only sandbox and a separate working directory. It ignores user configuration and disables shell tools, web search, apps, plugins and subagents. The CLI still uses your saved authentication.
+- Every note request sends the current meeting's transcript, title, optional context and personal notes through the selected CLI. A persistent Codex thread also retains previous turns. Review meeting data before enabling this for confidential calls.
+- By default, MeetCortex uses [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) with temporary sessions and user configuration disabled. Persistent threads use [Codex App Server](https://learn.chatgpt.com/docs/app-server), which loads Codex configuration. Both use saved authentication, a read-only sandbox and a separate working directory with shell tools, web search, apps, plugins and subagents disabled.
 - For [Claude Code](https://code.claude.com/docs/en/cli-reference), MeetCortex requests structured JSON in print mode with safe mode, restricted mode, no built-in tools, strict MCP configuration and no session persistence. Organization policies can still apply.
 - The app saves plaintext transcripts, context, personal notes, assistant exchanges, reminders, tasks and generated Markdown in `meeting-sessions/`. Preferences are in `settings.json`. Both are ignored by Git. Deleting a meeting removes that local folder. Old transcript segments and Claude responses are still readable. Old system prompt files are ignored.
 - Check names, assignments, dates and suggested replies before using them. A source excerpt appears only if it matches the transcript text. A match does not establish that the generated interpretation is correct.
@@ -88,4 +96,5 @@ npm run cli -- log
 ## Tests
 
 - `npm test` runs offline checks for detection, audio buffering, session isolation, compatibility, CLI model discovery, notes and settings.
+- `MEETCORTEX_TEST_THREADS=1 npm run smoke -w apps/meetcortex` also creates a fictional meeting in your local Codex history and checks that live requests and the recap share its thread.
 - `npm run smoke` checks key storage with a dummy key and a simulated OpenAI response. It uses macOS speech synthesis, the native audio converter, local Whisper, Electron and real Codex requests. It simulates a Zoom call and exercises the floating control, pause, resume, a reminder, a contextual follow-up, automatic and manual replies, notes and deletion. It uses synthetic data and consumes Codex usage. It writes UI previews to `apps/meetcortex/out/`. It does not test microphone permissions or real call audio.

@@ -34,6 +34,7 @@
       <header>
         <div id="date"></div>
         <div class="row">
+          <wa-button id="openCodex" hidden>Open in Codex</wa-button>
           <wa-button id="source"></wa-button
           ><wa-button id="remove" title="Delete meeting" aria-label="Delete meeting">
             <i data-icon="trash"></i>
@@ -136,6 +137,11 @@
           </div>
           <wa-switch id="fast">Fast mode</wa-switch>
           <p id="speedHint"></p>
+          <div id="threadSettings">
+            <wa-switch data-setting="codexThreads" id="codexThreads">Keep one Codex thread per meeting</wa-switch>
+            <p>Save live requests, meeting context, transcript and final recap in Codex history.
+              Deleting the meeting here leaves its Codex thread intact.</p>
+          </div>
           <h3>Meeting notes</h3>
           <wa-switch data-setting="autoNotes">Generate notes on finish</wa-switch>
           <wa-switch data-setting="previews">Refresh live notes every 5 minutes</wa-switch>
@@ -207,7 +213,8 @@
     </dialog>
     <dialog id="delete">
       <h2>Delete this meeting?</h2>
-      <p>The transcript, notes and context will be permanently removed from this Mac.</p>
+      <p>This removes the transcript, notes and context from MeetCortex.</p>
+      <p id="keepThread" hidden>The separate Codex thread will remain in Codex history.</p>
       <div class="end">
         <wa-button class="close">Cancel</wa-button><wa-button id="confirm" class="danger">Delete</wa-button>
       </div>

@@ -213,6 +213,7 @@ header {
   -webkit-app-region: drag;
   user-select: none;
 }
+#openCodex,
 #source {
   font-size: 12px;
   border: 1px solid var(--line);

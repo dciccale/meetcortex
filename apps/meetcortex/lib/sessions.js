@@ -17,6 +17,7 @@ const defaults = {
   autoNotes: true,
   previews: false,
   provider: 'codex',
+  codexThreads: false,
   claude: { model: 'sonnet', effort: '', fast: false },
   model: 'gpt-6.2-sol',
   effort: 'medium',
@@ -49,7 +50,9 @@ function validate(settings) {
         typeof profile.fast === 'boolean',
     ) ||
     !/^[a-z]{2,3}$|^auto$/.test(settings.language) ||
-    ![settings.previews, settings.autoNotes, settings.autoFinish].every((x) => typeof x === 'boolean')
+    ![settings.previews, settings.autoNotes, settings.autoFinish, settings.codexThreads].every(
+      (x) => typeof x === 'boolean',
+    )
   ) {
     throw Error('Check the model, language and recording preferences.')
   }
@@ -179,7 +182,7 @@ function remove(id) {
 function noteInput(meeting, live) {
   const { context, personal, title, segments } = meeting
   const transcript = segments.map((s) => (s.source || 'Audio') + ' | ' + s.text).join('\n')
-  return { context: [title, context].filter(Boolean).join('\n'), personal, transcript, live }
+  return { id: meeting.id, context: [title, context].filter(Boolean).join('\n'), personal, transcript, live }
 }
 function markdown(notes, done = []) {
   const lines = ['# ' + notes.title, notes.summary]
@@ -217,6 +220,7 @@ module.exports = {
   current,
   edit,
   update,
+  meta,
   append,
   remove,
   noteInput,

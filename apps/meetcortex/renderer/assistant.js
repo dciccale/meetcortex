@@ -164,7 +164,10 @@ function setupAssistant(compact) {
     $('sharing').textContent =
       'Sends meeting context to ' +
       ((state.settings?.provider || state.provider) === 'claude' ? 'Claude Code' : 'Codex') +
-      (session?.auto ? ' on questions and requests.' : ' when you ask.')
+      (session?.auto ? ' on questions and requests.' : ' when you ask.') +
+      (state.codexThreads || (state.settings?.provider === 'codex' && state.settings.codexThreads)
+        ? ' Saved in Codex history.'
+        : '')
     for (const button of $('composer').querySelectorAll('wa-button')) button.disabled = !!blocking
     renderPins(
       compact ? pins.filter((p) => !p.done) : [...pins].sort((a, b) => Number(a.done) - Number(b.done)),

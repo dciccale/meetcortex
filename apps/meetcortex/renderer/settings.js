@@ -54,6 +54,7 @@ function setupPreferences() {
 
   async function load(refresh = false) {
     const id = provider.value
+    $('threadSettings').hidden = id !== 'codex'
     const token = ++request
     const profile = profiles[id]
     $('settingsError').textContent = ''
