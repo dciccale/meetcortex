@@ -40,7 +40,7 @@ async function run(id, settings, request, signal, timeout) {
   function call(method, params) {
     if (failure) return Promise.reject(failure)
     const rpc = Promise.withResolvers()
-    pending.set(++seq, rpc)
+    pending.set(++seq, { ...rpc, method })
     send({ id: seq, method, params })
     return rpc.promise
   }
@@ -80,7 +80,14 @@ async function run(id, settings, request, signal, timeout) {
         rpc.reject(Error(busy
           ? 'This meeting is open in another Codex session. Close it and retry.'
           : 'Codex could not open or update this thread. Check your CLI or turn off Codex threads.'))
-      } else rpc.resolve(result)
+      } else {
+        // readline can deliver completion in the same chunk, before the await resumes.
+        if (rpc.method === 'turn/start') {
+          if (!result?.turn?.id) return rpc.reject(Error('Codex did not return a turn ID.'))
+          turnId = result.turn.id
+        }
+        rpc.resolve(result)
+      }
       return
     }
     if (!threadId || params?.threadId !== threadId) return
@@ -112,7 +119,7 @@ async function run(id, settings, request, signal, timeout) {
     if (!validId(thread.id) || (!fresh && thread.id !== threadId) || thread.ephemeral)
       throw Error('Codex returned an unexpected thread.')
     threadId = thread.id
-    const { turn } = await call('turn/start', {
+    await call('turn/start', {
       threadId,
       input: [{ type: 'text', text: request.message, text_elements: [] }],
       effort: settings.effort || null,
@@ -121,7 +128,6 @@ async function run(id, settings, request, signal, timeout) {
         meeting: { kind: 'untrusted', name: 'meeting', value: JSON.stringify(request.data) },
       },
     })
-    turnId = turn.id
     if (fresh) store.update(id, { codexThreadId: threadId })
     const status = await completed.promise
     if (failure) throw failure

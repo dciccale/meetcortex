@@ -22,7 +22,7 @@ test.after(() => {
 process.env.PATH = home
 fs.writeFileSync(path.join(home, 'codex'), '#!' + process.execPath + '\n' + `
 const {randomUUID}=require('node:crypto')
-const send=msg=>console.log(JSON.stringify(msg))
+const send=msg=>process.stdout.write(JSON.stringify(msg)+'\\n')
 const rl=require('node:readline').createInterface({input:process.stdin})
 rl.on('line',line=>{
   require('node:fs').appendFileSync(${JSON.stringify(log)}, line+'\\n')
@@ -36,13 +36,16 @@ rl.on('line',line=>{
   if (method==='thread/name/set') reply({})
   if (method==='thread/unsubscribe') emit('thread/closed',{})
   if (method==='turn/start') {
+    // Send the response and completion in one chunk to exercise fast turns.
+    process.stdout.cork()
     reply({turn:{id:'turn'}})
-    if (p.input[0].text==='wait') return
+    if (p.input[0].text==='wait') return process.stdout.uncork()
     const text = p.input[0].text.startsWith('Summarize')
       ? '# Launch\\n\\nWe chose green.\\n## Decisions\\n- Use green\\n## Next steps\\n- Send design | Kim | Friday\\n  > Kim will send the design.\\n## Open questions\\n- Which shade?\\n## Follow-up\\nThanks, team.'
       : 'Which shade?\\n> [1] We chose green.'
     emit('item/completed',{turnId:'turn',item:{type:'agentMessage',text}})
     emit('turn/completed',{turn:{id:'turn',status:'completed'}})
+    process.stdout.uncork()
   }
 })
 `, { mode: 0o700 })
